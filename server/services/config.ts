@@ -1,3 +1,4 @@
+import { isCliAgent } from '../../shared/acp-agents';
 import { open } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -306,6 +307,7 @@ export interface ConfigOptions {
 export async function configRead(provider: ProviderId, cwd: string | undefined, opts: ConfigOptions = {}): Promise<AgentConfigFile[]> {
   const home = opts.home ?? os.homedir();
   const dir = cwd ? path.resolve(cwd) : undefined;
+  if (isCliAgent(provider)) return [];
   if (provider === 'demo') return demoFiles(home, dir);
   if (provider === 'opencode') return (await openCodeConfig(home, dir, opts.home ? {} : process.env)).files;
   if (provider === 'codex') {

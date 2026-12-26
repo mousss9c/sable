@@ -1,3 +1,4 @@
+import { cliAgents, CLI_AGENTS } from '@shared/acp-agents';
 import type { AccountInfo, AuthState, ProviderId, ProviderInfo } from '@shared/protocol';
 // Relative: the phone app reads this file through its own alias (`@desk`), where `@/` is its own folder.
 import { anyChecking } from '../../lib/sign-in';
@@ -81,6 +82,8 @@ export function signedInAccount(info: ProviderInfo | undefined): AccountInfo | u
 }
 
 export const isSignedIn = (info: ProviderInfo | undefined) => !!info?.installed && !!signedInAccount(info);
+/** An external CLI can be selected before its sign-in has been verified. */
+export const canUseAgent = (info: ProviderInfo | undefined) => isSignedIn(info) || (!!info?.installed && info.auth.method === 'cli');
 
 /** Agents that run on this computer without an account have nothing to connect. */
 export const needsAccount = (info: ProviderInfo | undefined) => !!info && !(info.accounts?.length ? info.accounts : [{ auth: info.auth }]).every((a) => (a.auth.method ?? '') === 'local');
@@ -96,7 +99,8 @@ export function connectableAgents(providers: Partial<Record<ProviderId, Provider
 export const INSTALL: Partial<Record<ProviderId, string>> = {
   claude: 'npm install -g @anthropic-ai/claude-code',
   codex: 'npm install -g @openai/codex',
-  opencode: 'npm install -g opencode-ai',
+  opencode: 'curl -fsSL https://opencode.ai/v2/install | bash',
+  ...Object.fromEntries(cliAgents.map(id => [id, CLI_AGENTS[id].install])),
 };
 
 /**
@@ -109,5 +113,6 @@ export function connectAgent(s: { ready: boolean; providers: Partial<Record<Prov
   if (!s.ready || homeOut) return null;
   const ids = connectableAgents(s.providers);
   if (ids.some((id) => isSignedIn(s.providers[id])) || anyChecking(s.providers, ids)) return null;
+  if (ids.some(id => canUseAgent(s.providers[id]))) return null;
   return ids.find((id) => s.providers[id]?.installed) ?? ids[0] ?? null;
 }

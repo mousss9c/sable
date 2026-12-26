@@ -1,3 +1,4 @@
+import { providerNames } from '@shared/acp-agents';
 import { useMemo, type CSSProperties } from 'react';
 import type { ProviderId } from '@shared/protocol';
 import './art.css';
@@ -128,6 +129,15 @@ export function ProviderMark({ provider, size = 16, className, style }: { provid
       </svg>
     );
   }
+  if (provider === 'gemini' || provider === 'antigravity' || provider === 'grok' || provider === 'mistral') {
+    const shape = {
+      gemini: 'M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1',
+      antigravity: 'M1 20L10 4H14L23 20H18L12 9L6 20Z',
+      grok: 'M20 3L13 14H9L16 3ZM4 21L11 10H15L8 21ZM4 4H11L8 8H4ZM13 20L16 16H20V20Z',
+      mistral: 'M2 4H7V8H10V11H14V8H17V4H22V20H17V12H14V16H10V12H7V20H2Z',
+    };
+    return <svg {...common} viewBox="0 0 24 24" data-provider={provider}><path fill="currentColor" d={shape[provider]} /></svg>;
+  }
   if (provider === 'opencode') {
     // A square frame holding a block: the shape of OpenCode's own mark, drawn here as plain geometry.
     return (
@@ -149,12 +159,7 @@ export function ProviderMark({ provider, size = 16, className, style }: { provid
   );
 }
 
-export const PROVIDER_NAME: Record<ProviderId, string> = {
-  claude: 'Claude Code',
-  codex: 'Codex',
-  opencode: 'OpenCode',
-  demo: 'Demo',
-};
+export const PROVIDER_NAME: Record<ProviderId, string> = providerNames;
 
 /**
  * The working indicator: a 3×3 mosaic with the spectrum sweeping across its diagonal.

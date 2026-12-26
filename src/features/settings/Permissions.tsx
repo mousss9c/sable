@@ -1,3 +1,4 @@
+import { isCliAgent } from '@shared/acp-agents';
 import { useState } from 'react';
 import type { ProviderId } from '@shared/protocol';
 import { PROVIDER_NAME } from '@/art/Logo';
@@ -40,9 +41,14 @@ export function Permissions() {
           <Empty>{PROVIDER_NAME[provider]} has no permission modes.</Empty>
         )}
       </Card>
-      <p className="set-foot-note">Switch the mode of a running session from its composer, or with <Kbd combo="shift+tab" />.</p>
-
-      <Rules provider={provider} cwd={cwd} />
+      {isCliAgent(provider) ? (
+        <p className="set-foot-note">Review permissions in your CLI. Actions it already allows may run without a prompt. Sable only asks when the CLI requests approval.</p>
+      ) : (
+        <>
+          <p className="set-foot-note">Switch the mode of a running session from its composer, or with <Kbd combo="shift+tab" />.</p>
+          <Rules provider={provider} cwd={cwd} />
+        </>
+      )}
 
       <SavedSignIns />
     </div>

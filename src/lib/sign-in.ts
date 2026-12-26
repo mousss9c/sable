@@ -5,7 +5,7 @@ import type { AuthState, ProviderId, ProviderInfo } from '@shared/protocol';
  * whose sign-in is not known comes `checking` (neither in nor out) and its answer follows as
  * `provider.updated`. Nothing may read that as signed out (no "Sign in" that vanishes a moment later).
  */
-export const signedOut = (auth: AuthState | undefined): boolean => !!auth && !auth.loggedIn && !auth.checking;
+export const signedOut = (auth: AuthState | undefined): boolean => !!auth && auth.method !== 'cli' && !auth.loggedIn && !auth.checking;
 
 /** Whether the sign-in of any of these agents is not known yet: until it is, nothing asks to sign in or to connect an agent. */
 export const anyChecking = (providers: Partial<Record<ProviderId, ProviderInfo>>, ids: ProviderId[]): boolean => ids.some((id) => !!providers[id]?.auth.checking);

@@ -1,3 +1,4 @@
+import { providerNames } from '../../shared/acp-agents';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,7 +44,7 @@ async function startFolder(): Promise<string> {
   return path.join(os.homedir(), 'Downloads');
 }
 
-const AGENT: Record<string, string> = { claude: 'Claude Code', codex: 'Codex', demo: 'Demo' };
+const AGENT: Record<string, string> = providerNames;
 
 export function registerExport(app: App, opts: ExportOptions = {}) {
   /** The folder the last export went to, offered again for the next one. */

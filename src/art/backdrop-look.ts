@@ -10,12 +10,12 @@ import { groundAmount } from './ground';
  */
 
 /** A picture tinted in the agent's hue, per agent (home and chat alike). */
-export const HOME_PALETTE: Record<ProviderId, DitherPalette> = { claude: 'ember', codex: 'iris', opencode: 'mint', demo: 'forest' };
+export const HOME_PALETTE: Record<ProviderId, DitherPalette> = { claude: 'ember', codex: 'iris', opencode: 'mint', grok: 'forest', gemini: 'iris', antigravity: 'mint', mistral: 'ember', demo: 'forest' };
 /**
  * A pattern glows in these on every surface (Demo mint, its own mark's colour: a forest pattern's second
  * hue was olive); a picture tinted in the agent's hue keeps home's palette (`HOME_PALETTE`) everywhere.
  */
-export const SESSION_PALETTE: Record<ProviderId, DitherPalette> = { claude: 'ember', codex: 'iris', opencode: 'mint', demo: 'mint' };
+export const SESSION_PALETTE: Record<ProviderId, DitherPalette> = { claude: 'ember', codex: 'iris', opencode: 'mint', grok: 'forest', gemini: 'iris', antigravity: 'mint', mistral: 'ember', demo: 'mint' };
 
 /** The amount at which a surface looks as it did before the config existed. */
 export const REFERENCE_AMOUNT = 60;

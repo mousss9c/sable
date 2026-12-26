@@ -1,3 +1,4 @@
+import { isCliAgent } from '@shared/acp-agents';
 import { useMemo, useState } from 'react';
 import type { McpServerInfo } from '@shared/protocol';
 import { PROVIDER_NAME } from '@/art/Logo';
@@ -94,7 +95,7 @@ export function Mcp() {
             <CodeChip text="~/.config/opencode/opencode.json" /> or a project's <CodeChip text="opencode.json" />, under <CodeChip text="mcp" copy={false} />. OpenCode does not say which of them started.
           </>
         ) : (
-          'the demo agent ships a fixed set.'
+          isCliAgent(provider) ? 'manage integrations in your CLI. Sable cannot list them here.' : 'the demo agent ships a fixed set.'
         )}
       </p>
     </div>

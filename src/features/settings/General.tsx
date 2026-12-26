@@ -8,7 +8,7 @@ import { setChatsFolder, setDefaultSessionOptions, setSettings, setWorktreesFold
 import { useStore } from '@/state/store';
 import { Kbd, PathLabel, Segmented, Switch } from '@/ui';
 import { STEER_AFTER, steerAfterChoice, steerAfterMs, type SteerAfter } from '@/features/timeline/steer-wait';
-import { Card, ProviderLabel, Row, useInstalled } from './parts';
+import { Card, ProviderLabel, ProviderPicker, Row, useInstalled } from './parts';
 
 export function General() {
   const settings = useStore((s) => s.settings);
@@ -25,12 +25,7 @@ export function General() {
       <Card>
         {installed.length > 1 && (
           <Row label="Default agent">
-            <Segmented<ProviderId>
-              id="set-default-provider"
-              value={defaultShown}
-              onChange={(defaultProvider) => setSettings({ defaultProvider })}
-              options={installed.map((p) => ({ value: p, label: <ProviderLabel provider={p} /> }))}
-            />
+            <ProviderPicker id="set-default-provider" value={defaultShown} onChange={(defaultProvider) => setSettings({ defaultProvider })} />
           </Row>
         )}
         <Row label="Folder order">
@@ -168,7 +163,7 @@ const OWN = new Set<keyof SessionOptions>(['remoteControl', 'browserTab']);
 /** What new sessions start with, per agent, and whether the agent starts before the first send. */
 function SessionDefaults() {
   const settings = useStore((s) => s.settings);
-  const installed: ProviderId[] = useInstalled().filter((p) => p !== 'demo' && p !== 'opencode');
+  const installed: ProviderId[] = useInstalled().filter((p) => p === 'claude' || p === 'codex');
   const [provider, setProvider] = useState<ProviderId>(() => (installed.includes(settings.defaultProvider) ? settings.defaultProvider : (installed[0] ?? 'claude')));
   const opts = settings.sessionOptions?.[provider] ?? {};
   // Codex: absent means its own config decides (its plugin is on when installed).

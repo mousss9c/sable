@@ -35,6 +35,7 @@ const providerName = (id: string) =>
 
 /** The section a model is listed under: the free ones together, the rest by where they come from. */
 export function groupOf(value: string): string {
+  if (value.startsWith('openrouter/')) return 'OpenRouter';
   if (/-free$/i.test(value)) return 'Free';
   const slash = value.indexOf('/');
   return slash > 0 ? providerName(value.slice(0, slash)) : 'Other';
@@ -54,6 +55,27 @@ function bareName(option: Obj): string {
   return value.slice(slash + 1);
 }
 
+// ACP v1 permits groups of select options. Earlier agents (including Gemini CLI)
+// instead expose a separate model state and use session/set_model.
+export function acpOptions(response: Obj): Obj[] {
+  const options: Obj[] = [];
+  if (Array.isArray(response.configOptions)) {
+    for (const opt of response.configOptions) {
+      if (!opt || typeof opt.id !== 'string' || !Array.isArray(opt.options)) continue;
+      const values = opt.options.flatMap((item: Obj) => Array.isArray(item?.options) ? item.options : [item]);
+      options.push({ ...opt, legacy: false, options: values.filter((x: Obj) => typeof x?.value === 'string') });
+    }
+  }
+  const state = response.models;
+  if (Array.isArray(state?.availableModels) && !options.some(o => o.id === 'model' || o.category === 'model')) {
+    options.push({
+      id: 'model', category: 'model', legacy: true, currentValue: state.currentModelId,
+      options: state.availableModels.filter((m: Obj) => typeof m?.modelId === 'string').map((m: Obj) => ({ value: m.modelId, name: m.name })),
+    });
+  }
+  return options;
+}
+
 const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 /** The efforts an ACP `thought_level` option offers, in Sable's terms (its "default" is the model's own, not a level). */
@@ -67,12 +89,26 @@ export function effortsOf(option: Obj | undefined): Effort[] | undefined {
  * The models of an ACP `model` option, by name without the model provider's prefix, in sections
  * (`ModelInfo.group`): the same name from two providers is told apart by its section.
  */
-export function modelsOf(option: Obj | undefined, efforts?: Effort[]): ModelInfo[] {
+export function modelsOf(option: Obj | undefined, efforts?: Effort[], native = false): ModelInfo[] {
   const opts = ((option?.options as Obj[] | undefined) ?? []).filter((o) => typeof o?.value === 'string');
+  if (native) return opts.map(o => ({ id: o.value, name: o.name || o.value, picker: true, efforts, isDefault: o.value === option?.currentValue }));
   const models = opts.map((o, at) => ({
     at,
     m: { id: String(o.value), name: bareName(o), group: groupOf(String(o.value)), efforts, isDefault: o.value === option?.currentValue } as ModelInfo,
   }));
+  // Two OpenRouter routes can have the same title but different prices.
+  const routes = new Set<string>();
+  const repeated = new Set<string>();
+  for (const { m } of models) if (m.group === 'OpenRouter') {
+    if (routes.has(m.name)) repeated.add(m.name);
+    routes.add(m.name);
+  }
+  for (const { m } of models) if (m.group === 'OpenRouter') {
+    // The composer searches and deduplicates by visible name across all groups.
+    const route = m.id.slice('openrouter/'.length);
+    m.name = `OpenRouter · ${repeated.has(m.name) ? route : m.name}`;
+    m.picker = true;
+  }
   // Sections in order, each keeping the agent's own order inside.
   models.sort((a, b) => groupRank(a.m.group!) - groupRank(b.m.group!) || (groupRank(a.m.group!) === 3 ? a.m.group!.localeCompare(b.m.group!) : 0) || a.at - b.at);
   // The same free model offered by two OpenCode services is listed once.
@@ -80,7 +116,7 @@ export function modelsOf(option: Obj | undefined, efforts?: Effort[]): ModelInfo
   return models
     .map((x) => x.m)
     .filter((m) => {
-      const key = `${m.group}|${m.name.toLowerCase()}`;
+      const key = m.group === 'OpenRouter' ? m.id : `${m.group}|${m.name.toLowerCase()}`;
       if (seen.has(key) && !m.isDefault) return false;
       seen.add(key);
       return true;

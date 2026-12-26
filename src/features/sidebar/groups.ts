@@ -1,3 +1,4 @@
+import { providerOrder } from '@shared/acp-agents';
 import { pathKey } from '@/lib/path-key';
 import type { FolderGroup, FolderOrder, Project, ProviderId, SessionMeta } from '@shared/protocol';
 import { statusTone } from './status';
@@ -98,7 +99,7 @@ function attentionOf(list: SessionMeta[]): Attention {
   return best;
 }
 
-const AGENT_ORDER: ProviderId[] = ['claude', 'codex', 'opencode', 'demo'];
+const AGENT_ORDER: ProviderId[] = [...providerOrder];
 
 type Sortable = { name: string; last: number; order: number };
 

@@ -1,3 +1,4 @@
+import { providerNames } from '../../shared/acp-agents';
 import path from 'node:path';
 import type { ProviderId, SessionMeta, TimelineItem, ToolItem, UserItem } from '../../shared/protocol';
 import { userItemText, syntheticLine, syntheticOf } from '../../shared/synthetic';
@@ -23,7 +24,7 @@ export interface ChatMarkdownOptions {
   timeZone?: string;
 }
 
-const AGENT: Record<string, string> = { claude: 'Claude Code', codex: 'Codex', demo: 'Demo' };
+const AGENT: Record<string, string> = providerNames;
 
 /** How a notice that stood as a card is named in the export, by its level. */
 const NOTICE_WORD = { info: 'Note', warn: 'Warning', error: 'Error' } as const;

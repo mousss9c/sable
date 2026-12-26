@@ -1,3 +1,4 @@
+import { isAcpAgent } from '@shared/acp-agents';
 import { create } from 'zustand';
 import { DEFAULT_ACCOUNT, type AccountInfo, type ModelInfo, type ProviderId, type ProviderInfo } from '@shared/protocol';
 import { modelNameById } from '@/lib/models';
@@ -21,7 +22,7 @@ export function accountsOf(info: ProviderInfo | undefined): AccountInfo[] {
  * to model providers, not as accounts, so it is listed only while it has plan limits to show (OpenCode Go).
  */
 export function accountAgents(providers: Partial<Record<ProviderId, ProviderInfo>>, limited: (id: ProviderId) => boolean = () => false): ProviderId[] {
-  return connectableAgents(providers).filter((id) => providers[id]?.installed && (id !== 'opencode' || limited(id)));
+  return connectableAgents(providers).filter((id) => providers[id]?.installed && (!isAcpAgent(id) || limited(id)));
 }
 
 /**

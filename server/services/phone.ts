@@ -1,3 +1,4 @@
+import { isAcpAgent } from '../../shared/acp-agents';
 import { webEvent, webItem, webQueue, webSession, webTail } from './web-view';
 import { DESK_REFUSED, deskAllows, deskCall, deskEvent, deskFolder, deskNamesOf, deskQueue, deskSnapshot, webMove } from './web-desk';
 import { registerWeb, type WebChannel, type WebOptions } from './web-remote';
@@ -1186,7 +1187,7 @@ const WEB_INPUT = new Set(['session.interrupt', 'session.send', 'permission.resp
 
 function webPermissionOption(app: App, prompt: PermissionRequest, optionId: unknown) {
   const provider = app.sessions.get(prompt.sessionId)?.meta.provider;
-  if (!provider || provider === 'opencode' || prompt.delegateId !== undefined ||
+  if (!provider || isAcpAgent(provider) || prompt.delegateId !== undefined ||
       prompt.kind === 'share' || prompt.toolName === 'ExitPlanMode') return false;
   const option = prompt.options.find(o => o.id === optionId);
   if (option?.tone === 'deny') return ['deny', 'decline', 'denied'].includes(option.id);

@@ -160,7 +160,7 @@ describe('OpenCode shared process exit', () => {
     h.die();
     expect(active.get<ToolItem>(step)?.status).toBe('cancelled');
     for (const rt of [active, other]) {
-      expect(rt.items.filter(i => i.type === 'notice' && i.early)).toMatchObject([{ text: 'Ended early', early: 'died', detail: expect.stringContaining('test process exited') }]);
+      expect(rt.items.filter(i => i.type === 'notice' && i.early)).toMatchObject([{ text: 'Ended early', early: 'died', detail: expect.stringContaining('OpenCode stopped (code 9)') }]);
       expect(rt.items.filter(i => i.type === 'turn')).toHaveLength(0);
       expect(rt.turnActive).toBe(false);
     }

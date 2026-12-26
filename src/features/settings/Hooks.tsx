@@ -1,3 +1,4 @@
+import { isCliAgent } from '@shared/acp-agents';
 import { useMemo, useState } from 'react';
 import type { AgentConfigFile, ConfigHook, ProviderId } from '@shared/protocol';
 import { Icon, type IconName } from '@/icons';
@@ -28,9 +29,11 @@ export function Hooks() {
       <div className="set-toolbar">
         <ProviderPicker id="set-hooks-provider" value={provider} onChange={setProvider} />
         <span className="grow" />
-        {provider !== 'codex' && provider !== 'opencode' && <Scope cwd={cwd} />}
+        {!isCliAgent(provider) && provider !== 'codex' && provider !== 'opencode' && <Scope cwd={cwd} />}
       </div>
-      {provider === 'opencode' ? (
+      {isCliAgent(provider) ? (
+        <Empty>Manage any hooks in the CLI’s own configuration.</Empty>
+      ) : provider === 'opencode' ? (
         <div className="card set-card">
           <Empty>
             <span>

@@ -1,6 +1,6 @@
 import { memo, useEffect } from 'react';
 import { DEFAULT_ACCOUNT } from '@shared/protocol';
-import { ProviderMark } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
 import { AccountSwitcher, AddAccountDialog } from '@/features/accounts';
 import { connectableAgents, isSignedIn } from '@/features/connect/plan';
 import { Icon } from '@/icons';
@@ -111,6 +111,17 @@ function Account() {
   if (!ready) return <div className="account" aria-hidden />;
   // An agent without an account to connect still shows while it is the one in focus.
   if (!connected.includes(active) && isSignedIn(providers[active])) connected.push(active);
+  if (providers[active]?.auth.method === 'cli') {
+    return (
+      <div className="account">
+        <button type="button" className="connect" onClick={() => openSettings('accounts')}>
+          <ProviderMark provider={active} size={14} />
+          <span className="connect-title grow truncate">{PROVIDER_NAME[active]} · CLI</span>
+        </button>
+        <IconButton icon="settings" label="Settings" keys="mod+," tipSide="top" onClick={() => openSettings()} />
+      </div>
+    );
+  }
   if (!connected.length) {
     // Not known yet: the row waits; it does not ask to connect an agent that may be connected.
     if (anyChecking(providers, connectableAgents(providers))) return <div className="account" aria-hidden />;

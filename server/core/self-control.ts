@@ -1,3 +1,4 @@
+import { isCliAgent, isAcpAgent } from '../../shared/acp-agents';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { folderKey as norm } from '../util/folder-key';
@@ -242,6 +243,7 @@ export function asksFirst(mode: string | undefined, caps?: Capabilities, provide
   if (!mode || neverAsks(mode, caps)) return false;
   // OpenCode's Build asks only where the person's own OpenCode settings say so (its defaults ask for
   // nothing): only its Plan counts.
+  if (isCliAgent(provider)) return false;
   if (provider === 'opencode') return mode === 'plan';
   const tone = caps?.modes.find((m) => m.id === mode)?.tone;
   return tone === 'ask' || tone === 'plan';
@@ -252,6 +254,7 @@ export function asksFirst(mode: string | undefined, caps?: Capabilities, provide
  * after a restart): the modes that are known not to ask are refused by their ids.
  */
 export function asksFirstKnown(mode: string | undefined, caps: Capabilities | undefined, provider: ProviderId): boolean {
+  if (isCliAgent(provider)) return false;
   if (caps?.modes.length) return asksFirst(mode, caps, provider);
   return !!mode && !neverAsks(mode) && !['auto', 'acceptEdits'].includes(mode) && (provider !== 'opencode' || mode === 'plan');
 }
@@ -783,7 +786,7 @@ export class SelfControl {
     const lines = [`Changes by agents: ${st.selfControl === false ? 'off (only sable_read works)' : 'on'}.`, '', 'Settings (sable_app setting):'];
     for (const [name, def] of Object.entries(SETTINGS)) lines.push(`- ${name}: ${String(def.read(st))} (${def.values.map(String).join(' or ')}). ${def.what}.`);
     for (const [name, def] of Object.entries(CAPABILITIES)) {
-      const per = this.host.agents().filter((x) => x.installed && x.id !== 'opencode').map((x) => `${x.id} ${st.sessionOptions?.[x.id]?.[def.key] === false ? 'off' : st.sessionOptions?.[x.id]?.[def.key] ? 'on' : 'default'}`);
+      const per = this.host.agents().filter((x) => x.installed && !isAcpAgent(x.id)).map((x) => `${x.id} ${st.sessionOptions?.[x.id]?.[def.key] === false ? 'off' : st.sessionOptions?.[x.id]?.[def.key] ? 'on' : 'default'}`);
       lines.push(`- ${name} (with agent): ${per.join(', ')}. ${def.what} for new chats of that agent.`);
     }
     lines.push('', `Backdrop (sable_app backdrop): ${b.source === 'off' ? 'off' : `${b.source === 'image' ? 'a picture' : b.pattern}, style ${b.style}, colour ${b.colour}${b.colour === 'custom' ? ` (hue ${b.hue}, saturation ${b.saturation})` : ''}, amount ${b.amount}, chat_amount ${b.sessionAmount}, speed ${b.speed}, detail ${b.detail}, angle ${b.angle}, reach ${b.reach}, focus ${b.focus.x},${b.focus.y}, react ${b.react ? 'on' : 'off'}`}. Presets: ${BACKDROP_PRESETS.map((p) => p.name).join(', ')}.`);
@@ -1481,7 +1484,7 @@ export class SelfControl {
     const cap = CAPABILITIES[name];
     if (cap) {
       const agent = str(a.agent) as ProviderId;
-      if (!this.host.agents().some((x) => x.id === agent && x.installed) || agent === 'opencode') return no('Name the agent (`agent`) the default is for: claude, codex or demo.');
+      if (!this.host.agents().some((x) => x.id === agent && x.installed) || isAcpAgent(agent)) return no('Name the agent (`agent`) the default is for: claude, codex or demo.');
       if (bool === undefined) return no('The value is on or off.');
       const at = ['sessionOptions', agent, cap.key as string];
       const prev = getIn(st, at);

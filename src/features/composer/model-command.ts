@@ -1,10 +1,11 @@
+import { agentOrder } from '@shared/acp-agents';
 import { matchModel, type ProviderId } from '@shared/protocol';
-import { isSignedIn } from '@/features/connect/plan';
+import { canUseAgent } from '@/features/connect/plan';
 import { homeAccountId, modelByName } from '@/state/actions';
 import { capsKey, useStore } from '@/state/store';
 import type { Choice } from './choice';
 
-const AGENTS: ProviderId[] = ['claude', 'codex', 'opencode'];
+const AGENTS: ProviderId[] = [...agentOrder];
 
 /**
  * `/model <name>`: the model of that name, picked as in the model menu (the chip changes, nothing is
@@ -21,7 +22,7 @@ export function modelCommand(name: string, choice: Choice): boolean | Promise<bo
   // The bridge's answer: a model it does not know, or a refusal, puts `/model <name>` back.
   if (choice.sessionId) return modelByName(choice.sessionId, name);
   for (const p of AGENTS) {
-    if (p === choice.provider || !isSignedIn(s.providers[p])) continue;
+    if (p === choice.provider || !canUseAgent(s.providers[p])) continue;
     const caps = s.providerCaps[capsKey(p, s.ui.homeCwd, homeAccountId(p, s))] ?? s.providerCaps[capsKey(p, s.ui.homeCwd)];
     const m = caps && matchModel(name, caps.models);
     if (!m) continue;

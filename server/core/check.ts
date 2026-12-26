@@ -1,3 +1,4 @@
+import { providerNames } from '../../shared/acp-agents';
 import type { LimitHit, NoticeItem, ProviderId, TextItem, TimelineItem, ToolItem, ToolResult, UserItem } from '../../shared/protocol';
 import { partOfTurn, syntheticOf, userItemText } from '../../shared/synthetic';
 import type { AgentCall } from '../providers/agent-tool';
@@ -21,7 +22,7 @@ export const CHECK_TOOL = 'sable_check';
 export const CHECK_LEAD = 'Review the changes another coding agent just made in this folder.';
 export const NO_PROBLEMS = 'No problems found.';
 
-const NAMES: Record<ProviderId, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', demo: 'Demo' };
+const NAMES: Record<ProviderId, string> = providerNames;
 export const agentName = (id: ProviderId) => NAMES[id] ?? id;
 
 /** The agent that checks a turn of `provider`: the other one. A Demo chat checks with Demo. */

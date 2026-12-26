@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+import { cliAgents, CLI_AGENTS } from '../../shared/acp-agents';
+import { existsSync, accessSync, constants, statSync } from 'node:fs';
 import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { trustedPathDirs } from './which';
@@ -10,6 +11,7 @@ import { trustedPathDirs } from './which';
  * run anything. An agent without a CLI of its own (the Demo) is always there.
  */
 const CLI: Record<string, { name: string; env: string }> = {
+  ...Object.fromEntries(cliAgents.map(id => [id, { name: CLI_AGENTS[id].bin, env: CLI_AGENTS[id].env }])),
   claude: { name: 'claude', env: 'SABLE_CLAUDE_BIN' },
   codex: { name: 'codex', env: 'SABLE_CODEX_BIN' },
   opencode: { name: 'opencode', env: 'SABLE_OPENCODE_BIN' },
@@ -22,6 +24,21 @@ function candidates(cli: { name: string; env: string }, env: NodeJS.ProcessEnv, 
   const value = (platform === 'win32' ? (env.Path ?? env.PATH) : env.PATH) ?? '';
   const own = env[cli.env];
   return [...(own ? [own] : []), ...trustedPathDirs(value, platform).flatMap((dir) => exts.map((ext) => p.join(dir, cli.name + ext)))];
+}
+
+// Unlike the optimistic startup guess, the ACP transport must be able to execute this exact file.
+export function acpExecutable(id: string, env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const cli = CLI[id];
+  const override = env[cli.env];
+  const files = override ? [override] : candidates(cli, env, process.platform);
+  return files.find(file => {
+    if (!path.isAbsolute(file)) return false;
+    try {
+      if (!statSync(file).isFile()) return false;
+      if (process.platform !== 'win32') accessSync(file, constants.X_OK);
+      return true;
+    } catch { return false; }
+  });
 }
 
 export function cliPresent(id: string, o: { env?: NodeJS.ProcessEnv; platform?: NodeJS.Platform; exists?: (file: string) => boolean } = {}): boolean {

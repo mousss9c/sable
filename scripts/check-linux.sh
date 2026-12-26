@@ -5,8 +5,9 @@ export LC_ALL=C
 cd "$(dirname "$0")/.."
 version=$(node -p "require('./package.json').version")
 base="Sable-$version-linux"
-deb="release-linux/$base-amd64.deb"
-image="release-linux/$base-x86_64.AppImage"
+out="${1:-release-linux}"
+deb="$out/$base-amd64.deb"
+image="$out/$base-x86_64.AppImage"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 
@@ -55,4 +56,4 @@ grep -Fq 'squashfs-root/usr/share/icons/hicolor/512x512/apps/sable.png' "$tmp/co
 for file in sable resources/app.asar resources/claude/claude; do
   squash -cat "$file" | cmp - "$app/$file"
 done
-(cd release-linux && sha256sum "$base-amd64.deb" "$base-x86_64.AppImage" > SHA256SUMS && sha256sum -c SHA256SUMS)
+(cd "$out" && sha256sum "$base-amd64.deb" "$base-x86_64.AppImage" > SHA256SUMS && sha256sum -c SHA256SUMS)

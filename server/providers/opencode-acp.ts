@@ -1,5 +1,6 @@
+import { CLI_AGENTS, type CliAgent } from '../../shared/acp-agents';
+import { acpExecutable } from '../util/cli-present';
 import type { ChildProcess } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { boundedLines } from '../util/lines';
 import { spawnOwned, cliCommand } from '../util/proc';
 import { quietConsoles } from '../util/quiet-consoles';
@@ -42,9 +43,18 @@ interface Pending {
 /** How to start OpenCode: SABLE_OPENCODE_BIN, else the `opencode` on the PATH. */
 export function opencodeCommand(args: string[], env?: NodeJS.ProcessEnv) {
   const full = { ...process.env, ...env };
-  const override = process.env.SABLE_OPENCODE_BIN;
-  if (override && existsSync(override)) return { file: override, args, shell: false, env: full };
-  return { ...cliCommand('opencode', args, full), env: full };
+  const bin = acpExecutable('opencode', full);
+  if (!bin) throw new Error('Check the OpenCode installation or SABLE_OPENCODE_BIN.');
+  return { ...cliCommand(bin, args, full), env: full };
+}
+
+export function acpCommand(provider: 'opencode' | CliAgent, env?: NodeJS.ProcessEnv) {
+  if (provider === 'opencode') return opencodeCommand(['acp'], env);
+  const spec = CLI_AGENTS[provider];
+  const full = { ...process.env, ...env };
+  const bin = acpExecutable(provider, full);
+  if (!bin) throw new Error(`Check the ${spec.name} installation or ${spec.env}.`);
+  return { ...cliCommand(bin, [...spec.args], full), env: full };
 }
 
 export class AcpClient {
@@ -58,19 +68,17 @@ export class AcpClient {
   init: any;
   private nextId = 1;
   private pending = new Map<Id, Pending>();
-  private stderrTail = '';
   private exited: Promise<void>;
 
   private constructor(
     private child: ChildProcess,
+    private provider: 'opencode' | CliAgent,
     private log: (...a: unknown[]) => void,
   ) {
     // Each frame bounded before it is kept (review wave 8, #24): one endless line must not fill memory.
-    boundedLines(child.stdout!, MAX_FRAME_BYTES, (line) => this.onLine(line), (bytes) => this.log(`[opencode] dropped a frame of ${bytes} bytes or more (over ${MAX_FRAME_BYTES})`));
-    child.stderr!.setEncoding('utf8');
-    child.stderr!.on('data', (d: string) => {
-      this.stderrTail = (this.stderrTail + d).slice(-4000);
-    });
+    boundedLines(child.stdout!, MAX_FRAME_BYTES, (line) => this.onLine(line), (bytes) => this.log(`[${this.provider}] dropped a frame of ${bytes} bytes or more (over ${MAX_FRAME_BYTES})`));
+    // A CLI can print credentials or sign-in links on stderr. Drain without retaining it.
+    child.stderr!.resume();
     child.stdin!.on('error', () => {
       /* EPIPE when the child died: 'exit' reports it */
     });
@@ -90,21 +98,22 @@ export class AcpClient {
     if (!this.alive) return done();
     this.alive = false;
     live.delete(this.child);
-    const err = new AcpError(`opencode exited${code !== null ? ` (code ${code})` : signal ? ` (${signal})` : ''}${error ? `: ${error}` : ''}`);
+    const err = new AcpError(`${this.provider} exited${code !== null ? ` (code ${code})` : signal ? ` (${signal})` : ''}${error ? `: ${error}` : ''}`);
     for (const p of this.pending.values()) {
       clearTimeout(p.timer);
       p.reject(err);
     }
     this.pending.clear();
-    this.onExit?.({ code, signal, stderr: this.stderrTail, error });
+    this.onExit?.({ code, signal, stderr: '', error });
     done();
   }
 
-  static async start(opts: { log: (...a: unknown[]) => void; clientVersion: string; env?: NodeJS.ProcessEnv; initTimeoutMs?: number }): Promise<AcpClient> {
-    const cmd = opencodeCommand(['acp'], opts.env);
-    opts.log('[opencode] spawning', cmd.file, cmd.args.join(' '));
+  static async start(opts: { provider?: 'opencode' | CliAgent; log: (...a: unknown[]) => void; clientVersion: string; env?: NodeJS.ProcessEnv; initTimeoutMs?: number }): Promise<AcpClient> {
+    const provider = opts.provider ?? 'opencode';
+    const cmd = acpCommand(provider, opts.env);
+    opts.log('[acp] spawning', provider);
     const child = spawnOwned(cmd.file, cmd.args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: cmd.shell, env: quietConsoles(cmd.env) });
-    const acp = new AcpClient(child, opts.log);
+    const acp = new AcpClient(child, provider, opts.log);
     try {
       acp.init = await acp.request(
         'initialize',
@@ -118,18 +127,13 @@ export class AcpClient {
       );
     } catch (err) {
       await acp.close();
-      const tail = acp.stderrTail.trim().split('\n').slice(-3).join('\n');
-      throw new Error(`Could not start OpenCode: ${(err as Error).message}${tail ? `\n${tail}` : ''}`);
+      throw new Error(`Could not start ${provider}. Check the CLI installation and sign-in. ${(err as Error).message}`);
     }
     return acp;
   }
 
-  get stderr() {
-    return this.stderrTail;
-  }
-
   private write(msg: unknown) {
-    if (!this.alive || !this.child.stdin?.writable) throw new AcpError('OpenCode is not running');
+    if (!this.alive || !this.child.stdin?.writable) throw new AcpError(`${this.provider} is not running`);
     this.child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...(msg as object) }) + '\n');
   }
 
@@ -140,7 +144,7 @@ export class AcpClient {
       const timer = timeoutMs
         ? setTimeout(() => {
             this.pending.delete(id);
-            reject(new AcpError(`OpenCode ${method} timed out after ${Math.round(timeoutMs / 1000)}s`));
+            reject(new AcpError(`${this.provider} ${method} timed out after ${Math.round(timeoutMs / 1000)}s`));
           }, timeoutMs)
         : undefined;
       this.pending.set(id, { method, resolve: resolve as (v: unknown) => void, reject, timer });
@@ -176,7 +180,7 @@ export class AcpClient {
     try {
       msg = JSON.parse(line);
     } catch {
-      this.log('[opencode] unparseable line:', line.slice(0, 200));
+      this.log('[acp] ignored an invalid frame');
       return;
     }
     if (!msg || typeof msg !== 'object') return;
@@ -187,7 +191,7 @@ export class AcpClient {
         try {
           this.onNotification?.(msg.method, msg.params ?? {});
         } catch (err) {
-          this.log('[opencode] notification handler failed', msg.method, err);
+          this.log('[acp] notification handler failed', this.provider);
         }
       }
       return;
@@ -197,8 +201,13 @@ export class AcpClient {
     if (!p) return;
     this.pending.delete(msg.id);
     clearTimeout(p.timer);
-    if (msg.error) p.reject(new AcpError(String(msg.error.message ?? 'OpenCode error'), msg.error.code, msg.error.data));
-    else p.resolve(msg.result);
+    if (msg.error) {
+      // The remote error may contain request headers. Only use the protocol code and local command.
+      const login = this.provider === 'opencode' ? 'opencode auth login' : CLI_AGENTS[this.provider].login;
+      const code = typeof msg.error.code === 'number' ? msg.error.code : undefined;
+      const detail = code === -32000 ? `Sign in with ${login} in a terminal.` : `${this.provider} rejected ${p.method} (${code ?? 'ACP error'}). Check sign-in with ${login}.`;
+      p.reject(new AcpError(detail, code));
+    } else p.resolve(msg.result);
   }
 
   private async handleRequest(id: Id, method: string, params: unknown) {

@@ -1,3 +1,4 @@
+import { providerOrder } from '../../shared/acp-agents';
 import type { ToolItem } from '../../shared/protocol';
 import { WIDGET_SERVER } from './widget-tool';
 
@@ -34,7 +35,7 @@ export const READ_ABOUT = ['chat', 'chats', 'accounts', 'settings'] as const;
 export const PANEL_TABS = ['changes', 'browser', 'terminal', 'agents', 'files', 'tasks', 'context'] as const;
 export const SETTINGS_PAGES = ['general', 'appearance', 'accounts', 'usage', 'models', 'permissions', 'phone', 'customize', 'profile', 'prompts', 'shortcuts', 'about'] as const;
 export const SETTING_NAMES = ['notifications', 'chat_titles', 'reply_first', 'interrupt_waiting', 'account_order', 'lanes', 'folder_order', 'browser_tab', 'device', 'remote_control', 'chrome', 'computer_use'] as const;
-export const AGENT_NAMES = ['claude', 'codex', 'opencode', 'demo'] as const;
+export const AGENT_NAMES = providerOrder;
 
 /** The agent's only guidance, one per tool: what it is for, what it changes, what needs the person. */
 export const SELF_DESCRIPTIONS: Record<SelfTool, string> = {

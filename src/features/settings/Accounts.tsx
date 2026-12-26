@@ -1,3 +1,4 @@
+import { cliAgents } from '@shared/acp-agents';
 import { useEffect } from 'react';
 import type { ProviderId } from '@shared/protocol';
 import { ConnectCard } from '@/features/connect/Connect';
@@ -21,6 +22,7 @@ export function Accounts() {
   const useFirst = useStore((s) => s.settings.accountsBy !== 'manual');
   const fromSummary = useStore((s) => s.settings.moveContext !== 'whole');
   const order = connectableAgents(providers);
+  const optional = (['opencode', ...cliAgents] as ProviderId[]).filter(id => providers[id] && !providers[id]?.installed);
 
   // Fresh limits for every signed-in account, once per visit (and when one signs in).
   const signedIn = order.flatMap((id) => (providers[id]?.accounts ?? []).filter((a) => a.auth.loggedIn).map((a) => `${id}/${a.id}`)).join(',');
@@ -40,6 +42,13 @@ export function Accounts() {
           <ConnectCard key={id} provider={id} />
         ))}
       </div>
+      {!!optional.length && (
+        <details className="card set-card">
+          <summary>Install another CLI or connect OpenRouter</summary>
+          <p className="set-foot-note">Use OpenCode for OpenRouter. Install only the agents you want, then restart Sable if your PATH changed.</p>
+          <div className="acct-list">{optional.map(id => <ConnectCard key={id} provider={id} />)}</div>
+        </details>
+      )}
       <AccountCaps agents={order} />
       {/* One card, a row each, in the measures of a row on every other page (settings.css `.set-row`). */}
       <div className="card set-card" data-spot>

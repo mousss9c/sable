@@ -1,3 +1,4 @@
+import { providerOrder } from '@shared/acp-agents';
 import { pathKey } from '@/lib/path-key';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { DEFAULT_ACCOUNT, type HistoryEntry, type ProviderId } from '@shared/protocol';
@@ -38,7 +39,7 @@ export function openImport() {
   useStore.getState().setUi({ historyOpen: true });
 }
 
-const ORDER: ProviderId[] = ['claude', 'codex', 'opencode', 'demo'];
+const ORDER: ProviderId[] = [...providerOrder];
 
 /** Listings are cached for the app's lifetime so switching back is instant; a refresh runs behind. */
 const cache = new Map<string, HistoryEntry[]>();

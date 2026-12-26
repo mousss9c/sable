@@ -1,3 +1,4 @@
+import { agentOrder, isAcpAgent } from '@shared/acp-agents';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { STANDARD_SPEED, type Attachment, type ProviderId, type ProviderInfo, type QueuedMessage, type SessionMeta } from '@shared/protocol';
@@ -67,8 +68,9 @@ let dictation: Promise<boolean> | null = null;
 const canDictate = () => (dictation ??= isNative ? System.canDictate().then((r) => !!r.on, () => false) : Promise.resolve(false));
 
 /** The agents a chat can switch to, in the desktop's order. */
-const AGENTS: ProviderId[] = ['claude', 'codex', 'opencode'];
-const signedIn = (p: ProviderInfo | undefined) => !!p?.installed && (p.accounts?.length ? p.accounts.some((a) => a.auth.loggedIn) : !!p.auth?.loggedIn);
+const AGENTS: ProviderId[] = [...agentOrder];
+const signedIn = (p: ProviderInfo | undefined) => !!p?.installed && (p.auth.method === 'cli' || signedInLocally(p));
+const signedInLocally = (p: ProviderInfo) => (p.accounts?.length ? p.accounts.some((a) => a.auth.loggedIn) : !!p.auth?.loggedIn);
 /** `/model <name>` typed as a message: picks the model (or switches the agent), never sent. */
 const MODEL_CMD = /^\/model(?:\s+([\s\S]*))?$/i;
 const toast = (text: string, level: 'info' | 'success' | 'error' = 'info') => setState({ toast: { text, level, at: Date.now() } });
@@ -352,7 +354,7 @@ export function Composer({ sid }: { sid: string }) {
   return (
     <div className="composer-dock">
       {/* Caps not read yet: every agent but OpenCode takes a message mid-turn. */}
-      <QueueTray sid={sid} queue={queue} running={running} steerable={caps ? !!caps.features.steer : s.provider !== 'opencode'} />
+      <QueueTray sid={sid} queue={queue} running={running} steerable={caps ? !!caps.features.steer : !isAcpAgent(s.provider)} />
       {!!rows.length && <div className="queue">{rows.map(row => (
         <QueueRow key={row.packet.submitId} sid={sid} entry={row} retry={() => void submit(row)} online={online} />
       ))}</div>}

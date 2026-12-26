@@ -1,3 +1,4 @@
+import { providerOrder } from '../../shared/acp-agents';
 import * as fs from 'node:fs';
 import { mkdir, rename, stat, unlink, utimes } from 'node:fs/promises';
 import path from 'node:path';
@@ -38,7 +39,7 @@ export function chatRecord(meta: SessionMeta, savedAt = Date.now()): ChatRecord 
   return out as ChatRecord;
 }
 
-const PROVIDERS = new Set(['claude', 'codex', 'opencode', 'demo']);
+const PROVIDERS = new Set<string>(providerOrder);
 
 /** A registry entry made from a record, or undefined when the record cannot name a chat (no agent, no folder). */
 export function metaFromRecord(record: unknown): SessionMeta | undefined {

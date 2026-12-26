@@ -1,3 +1,4 @@
+import { isCliAgent } from '../../shared/acp-agents';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,6 +8,7 @@ import type { App } from '../app';
 export const MEMORY_NAMES = new Set(['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md']);
 
 function locations(cwd: string, provider: ProviderId, home: string): Omit<MemoryFile, 'exists'>[] {
+  if (isCliAgent(provider)) return [];
   const dir = path.resolve(cwd);
   if (provider === 'codex') {
     return [

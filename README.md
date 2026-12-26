@@ -1,6 +1,6 @@
 # Sable
 
-Sable is a desktop app for working with coding agents. It runs the Claude Code and Codex CLIs you already have installed and signed in (and OpenCode, where you have it), and gives them one calm place to work: a conversation that shows what the agent is doing without drowning you in tool calls, answers that can hold charts and small interactive views, a side panel with your changes, files, a browser, a terminal and the agent's sub-agents, and a phone app to follow and steer your chats from anywhere. Sable has no model or account of its own. Your agents do the work; Sable shows it.
+Sable is a desktop app for working with coding agents. It runs installed agents including Claude Code, Codex, OpenCode, Grok Build, Gemini CLI, Antigravity and Mistral Vibe, and gives them one calm place to work: a conversation that shows what the agent is doing without drowning you in tool calls, answers that can hold charts and small interactive views, a side panel with your changes, files, a browser, a terminal and the agent's sub-agents, and a phone app to follow and steer your chats from anywhere. Sable has no model or account of its own. Your agents do the work; Sable shows it.
 
 ![A finished turn with a chart in the answer](docs/session.png)
 
@@ -102,6 +102,31 @@ chmod +x Sable-0.3.28-linux-x86_64.AppImage
 
 Sign in to your agents in a terminal first. The desktop imports your login shell's PATH at startup. Restart Sable after changing it. For Claude Code limit resets, run the command shown for that account in a terminal. For Android devices, use Android Studio's SDK, set `ANDROID_HOME`, or put `adb` and the optional emulator on PATH. The existing Android companion pairs over your LAN or Tailscale.
 
+### Additional coding agents (experimental)
+
+Sable uses local [Agent Client Protocol](https://agentclientprotocol.com/) agents over standard input and output. Install only the tools you want. Sign in **in the tool itself**, restart Sable, then choose the agent in a new chat. Settings › Accounts shows detection, setup commands and a check button. Detection means an executable was found. Only the CLI can confirm access. Never put a key into a chat, a project file or a command line.
+
+These commands are for Ubuntu. Check the linked installation instructions and inspect any installer script before running it. The CLI licenses below cover their respective sources. Hosted services, model access and prebuilt distributions have their own terms.
+
+| Agent | Install | Sign in locally | Access and possible cost |
+| --- | --- | --- | --- |
+| [Grok Build](https://github.com/xai-org/grok-build) (first-party source Apache-2.0) | `curl -fsSL https://x.ai/cli/install.sh \| bash` | [`grok login`](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/02-authentication.md) | [Limited free requests or a plan](https://x.ai/pricing). [API usage](https://docs.x.ai/developers/models) and third-party models may cost extra. |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli) (Apache-2.0) | `npm install -g @google/gemini-cli` | `gemini` | Eligible Code Assist organizations or paid API / Vertex access. Personal accounts moved to Antigravity in June 2026. |
+| [Antigravity CLI](https://antigravity.google/docs/cli/getting-started/) ([Google terms](https://antigravity.google/terms)) | `curl -fsSL https://antigravity.google/cli/install.sh \| bash` | `agy acp --login` | [Personal free tier or Google AI plans](https://antigravity.google/pricing). Choose this agent explicitly for personal Gemini access. Sable never switches between the two Google clients automatically. |
+| [Mistral Vibe](https://github.com/mistralai/mistral-vibe) (Apache-2.0) | `uv tool install --python 3.14 mistral-vibe` | `vibe` | Mistral account or API key. [Free Vibe allowance, paid plans or metered usage](https://docs.mistral.ai/admin/billing-usage). |
+| [OpenCode v2](https://github.com/anomalyco/opencode) (MIT) | `curl -fsSL https://opencode.ai/v2/install \| bash` | `opencode auth login` | Limited free models, [Go plans](https://opencode.ai/go) or the provider's own rates. |
+| [OpenRouter via OpenCode](https://openrouter.ai/docs/cookbook/coding-agents/opencode-integration) (hosted service) | Use OpenCode above | Choose OpenRouter in `opencode auth login` and enter the key there | [Free models have quotas](https://openrouter.ai/pricing). Paid routes consume credits at model rates, with a fee on credit purchases. |
+
+**OpenRouter** appears as a model group inside OpenCode. Search for `OpenRouter` in the model picker. After connecting, check `opencode auth list`, restart Sable and select a model in the OpenRouter group. Only models exposed by OpenCode are available. This route reuses [OpenCode's provider connections](https://opencode.ai/docs/cli/providers/), tools and approvals. A direct API integration would give Sable control of routing and credit queries but would require its own credentials, tool loop and conversation storage. This build uses OpenCode exclusively.
+
+**What to expect**
+
+- Sable starts [`grok agent stdio`](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/15-agent-mode.md), [`gemini --acp`](https://geminicli.com/docs/cli/acp-mode/), [`agy acp`](https://antigravity.google/docs/cli/acp/), [`vibe-acp`](https://docs.mistral.ai/vibe/code/use-vibe-in-other-ides) or [`opencode acp`](https://opencode.ai/docs/acp/). All use the same timeline for streamed text, tool activity, plans and permission requests. The CLI controls what it can do without asking. Review its settings before opening an unfamiliar folder.
+- The four new CLI entries use their own permission settings. Sable forwards requests and never enables automatic approval for them. OpenCode keeps its existing Build, Plan and Allow all modes. The CLI must confirm Plan before Sable sends in that mode.
+- Model choices, effort, commands, context, token counts, USD cost and history depend on what the agent reports. If no model selector is advertised, set the default in the CLI. A rejected selection stops the send. Unsupported resume leaves the saved chat intact. Start a new chat if needed.
+- Sable shows OpenCode Go limits when available. Other ACP accounts have no Sable-managed plan windows, automatic account rotation or quota resets. Check the provider's dashboard. Historical transcript usage and cross-agent delegation remain specific to Claude Code and Codex.
+- If PATH detection fails, set the relevant variable to the absolute executable path before starting Sable. The overrides are `SABLE_GROK_BIN`, `SABLE_GEMINI_BIN`, `SABLE_ANTIGRAVITY_BIN`, `SABLE_MISTRAL_BIN` (the `vibe-acp` entry point) and `SABLE_OPENCODE_BIN`. Use an executable path without arguments.
+
 ### The phone app
 
 1. Download `Sable-Android-<version>.apk` from the same release onto your Android phone and open it. Android asks once to allow installs from that source (the app is not on the Play Store).
@@ -113,7 +138,7 @@ A newer APK installs over the old one and keeps the pairing.
 ## Requirements
 
 - Windows 10 or 11, a recent macOS (experimental), or Ubuntu Desktop x64 (experimental).
-- Claude Code and/or the Codex CLI, installed and signed in (OpenCode is optional). Sable uses their own sign-in and never sees your password or tokens: plan limits are asked of the agents themselves, and usage is counted from their transcripts.
+- At least one supported coding agent, installed and configured. Each tool manages its own sign-in and billing.
 - For the phone app: Android 7 or newer.
 
 ## Development
@@ -163,7 +188,7 @@ Electron shell (electron/)        window, menus, updates, keep-awake
         |
 Bridge (server/)                  sessions, accounts, limits, providers, services
    |  providers/   claude.ts (Claude Agent SDK), codex.ts (codex app-server),
-   |               opencode.ts (opencode acp), demo.ts (scripted)
+   |               opencode.ts (shared ACP adapter), demo.ts (scripted)
    |  core/        runtime (timeline, prompts, queue, background work), limit policy,
    |               account moves, reset dialog, lanes, race, check, commit draft
    |  services/    files, git, pull requests, terminal, usage, limits, phone, devices,
@@ -187,7 +212,7 @@ Every agent is normalised into one timeline model (`TimelineItem`: user, text, t
 | Account order (use first) | `shared/use-first.ts`, `src/features/accounts/order.ts` |
 | Moving a chat to another account | `server/core/move-context.ts`, `server/accounts/handover.ts` |
 | Limit reset in Claude Code's dialog | `server/core/reset-console.ts`, `server/util/console.ts` |
-| Claude Code, Codex, OpenCode, Demo | `server/providers/claude.ts`, `codex.ts`, `opencode.ts`, `demo.ts` |
+| Claude Code, Codex, ACP agents, Demo | `server/providers/claude.ts`, `codex.ts`, `opencode.ts`, `demo.ts` |
 | Pull requests, commit draft | `server/services/pulls.ts`, `server/core/commit-draft.ts` |
 | Customize Sable | `server/services/custom.ts`, `src/features/customize/` |
 | Conversation view (turns, steps, live line, navigator) | `src/features/timeline/` |
@@ -200,7 +225,7 @@ Every agent is normalised into one timeline model (`TimelineItem`: user, text, t
 Read [CLAUDE.md](CLAUDE.md) first: the architecture notes, the working rules and the design language (monochrome surfaces, no new colours, no emoji, sentence case, no decoration on controls). The rules that matter most:
 
 - **One dev server.** One is usually already running on `http://localhost:5173` (or 5174): reuse it. `pnpm dev` uses the real profile in `~/.sable`; for tests and screenshots use `node scripts/dev-test.mjs`, which uses a throwaway folder.
-- **The Demo agent, not real turns.** Real Claude Code, Codex or OpenCode turns spend the owner's quota, and so do the smoke scripts in `scripts/`: run them only with an explicit go-ahead.
+- **The Demo agent, not real turns.** Real agent turns spend the owner's quota, and so do the smoke scripts in `scripts/`: run them only with an explicit go-ahead.
 - **Shared files need a reason.** `shared/`, `src/state`, `src/styles`, `src/ui`, `src/icons`, `src/art` and `src/app` are shared; change them only when the task calls for it.
 - **The store, narrowly.** Subscribe to what you show (`useStore(s => s.data[id]?.items[itemId])`). Items are immutable: change one by replacing it. Use `rev` or `changedSince`, never item identity, to see changes.
 - **Platform guards.** Windows-only and macOS-only calls sit behind a `process.platform` check. Never touch signing identities.

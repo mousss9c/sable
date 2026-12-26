@@ -1,3 +1,4 @@
+import { providerOrder } from '@shared/acp-agents';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useFocusReturn } from '@/lib/focus-return';
 import { Dialog as RD } from 'radix-ui';
@@ -110,7 +111,7 @@ function PaletteBody({ onRun }: { onRun: (item: PaletteItem) => void }) {
   const items = useMemo(() => {
     const sessions = Object.values(sessionsMap).sort((a, b) => Number(!!a.archived) - Number(!!b.archived) || b.updatedAt - a.updatedAt);
     const installed = (Object.values(providers).filter((p) => p?.installed).map((p) => p!.id) as ProviderId[]).sort(
-      (a, b) => ['claude', 'codex', 'opencode', 'demo'].indexOf(a) - ['claude', 'codex', 'opencode', 'demo'].indexOf(b),
+      (a, b) => providerOrder.indexOf(a) - providerOrder.indexOf(b),
     );
     const projs = [...projects].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.lastOpened - a.lastOpened);
     const accountName = (s: SessionMeta) => {

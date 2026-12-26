@@ -1,3 +1,4 @@
+import { providerNames, isAcpAgent } from '../shared/acp-agents';
 import { requireWebMessage } from './services/web-policy';
 import { webOn } from './services/web-on';
 import { randomUUID } from 'node:crypto';
@@ -2888,8 +2889,8 @@ export class App {
       let offered = true;
       const check = () => {
         if (reports && Date.now() >= deadline) recheck();
-        const draining = !offered && running && rt.meta.provider === 'opencode';
-        if (!ready(draining ? 0 : 1, admitted && (rt.meta.provider === 'codex' || rt.meta.provider === 'opencode'), draining)) recheck();
+        const draining = !offered && running && isAcpAgent(rt.meta.provider);
+        if (!ready(draining ? 0 : 1, admitted && (rt.meta.provider === 'codex' || isAcpAgent(rt.meta.provider)), draining)) recheck();
         admitted = true;
       };
       await within(this.sendWithHandover(rt, handle, { type: 'user', id: randomUUID(), ts: now, state: 'sent', text: reports ? DELEGATE_REPORT : RESUME_LOST }, check, false, read => {
@@ -3101,7 +3102,7 @@ export class App {
     const card = rt.get<UserItem>(item.id);
     if (card && card !== item && isLight(card)) this.store.promote(rt.id, card);
     if (card?.heldAtLimit && card.text === item.text) rt.patch<UserItem>(card.id, { heldAtLimit: undefined });
-    if (card?.type === 'user' && card.text === item.text && !card.until && (rt.meta.provider === 'opencode' || rt.meta.provider === 'codex')) {
+    if (card?.type === 'user' && card.text === item.text && !card.until && (isAcpAgent(rt.meta.provider) || rt.meta.provider === 'codex')) {
       rt.patch<UserItem>(card.id, { state: 'queued', awaitingNativeReceipt: true });
       await rt.persistInput?.();
       maySend();
@@ -3213,7 +3214,7 @@ export class App {
     const resent = this.resendNotes.get(item.id);
     if (resent) blocks.unshift(resentNote(resent));
     if (blocks.length) out.item = { ...out.item, text: [out.item.text, ...blocks].join('\n\n') };
-    const confirms = rt.meta.provider === 'claude' || rt.meta.provider === 'codex' || (rt.meta.provider === 'opencode' && (!!out.count || reports.length > 0));
+    const confirms = rt.meta.provider === 'claude' || rt.meta.provider === 'codex' || (isAcpAgent(rt.meta.provider) && (!!out.count || reports.length > 0));
     // Where the wake stood: a limit that refuses its turn before the agent did anything means no model read the reports.
     const mark = reportWake && reports.length ? rt.items.findLast((i) => !i.parentId)?.id : undefined;
     const wakeEntry: { ids: string[]; mark: string; refused?: boolean } | undefined = mark ? { ids: [...reports], mark } : undefined;
@@ -8669,7 +8670,7 @@ const sameDir = (a: string, b: string) => folderKey(a) === folderKey(b);
 const SWITCH_HANDOVER_CHARS = 4500;
 
 /** Agents' names when this build has no such provider (a chat that once ran with it). */
-const AGENT_NAMES: Partial<Record<ProviderId, string>> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', demo: 'Demo' };
+const AGENT_NAMES: Partial<Record<ProviderId, string>> = providerNames;
 
 /** How long a sign-in may wait for the browser. */
 const LOGIN_TIMEOUT_MS = 10 * 60_000;

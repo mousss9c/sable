@@ -1,3 +1,4 @@
+import { providerOrder } from '@shared/acp-agents';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { STANDARD_SPEED, type Capabilities, type DirEntry, type Effort, type ModeInfo, type ModelInfo, type ProviderId } from '@shared/protocol';
@@ -82,7 +83,7 @@ export function useNewChat(active: boolean): NewChoice {
     });
 
   const agents = useMemo(
-    () => (['claude', 'codex', 'opencode', 'demo'] as ProviderId[]).filter((id) => providers[id]?.installed && (id === 'demo' || providers[id]?.auth.loggedIn)),
+    () => providerOrder.filter((id) => providers[id]?.installed && (id === 'demo' || providers[id]?.auth.method === 'cli' || providers[id]?.auth.loggedIn)),
     [providers],
   );
   const pick = (id?: ProviderId) => (id && agents.includes(id) ? id : undefined);

@@ -1,3 +1,5 @@
+import { isCliAgent, CLI_AGENTS } from '@shared/acp-agents';
+import { desktop } from '@/lib/desktop';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DEFAULT_ACCOUNT, type AccountInfo, type ProviderId, type RateLimit } from '@shared/protocol';
@@ -48,6 +50,35 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
 
       {!info || !info.installed ? (
         <AgentState provider={provider} mark={mark} phase={!info ? 'loading' : 'missing'} />
+      ) : provider === 'opencode' && info.auth.method === 'cli' ? (
+        <div className="acc">
+          <div className="acc-line">
+            {mark}
+            <span className="acc-id">
+              <span className="acc-agent">{name}</span>
+              <span className="acc-sub">CLI detected · Check providers with opencode auth list</span>
+            </span>
+            <button type="button" className="btn btn-sm" onClick={() => void refreshProvider(provider)}>Check again</button>
+          </div>
+        </div>
+      ) : isCliAgent(provider) ? (
+        <div className="acc">
+          <div className="acc-line">
+            {mark}
+            <span className="acc-id">
+              <span className="acc-agent">{name}</span>
+              <span className="acc-sub">CLI detected · Sign-in managed in your terminal</span>
+            </span>
+            <button type="button" className="btn btn-sm" onClick={() => void refreshProvider(provider)}>Check again</button>
+          </div>
+          <div className="acc-install">
+            <span className="acc-install-label">{CLI_AGENTS[provider].hint}</span>
+            <div className="acc-cmd well">
+              <code>{CLI_AGENTS[provider].login}</code>
+              <CopyButton text={CLI_AGENTS[provider].login} label="Copy sign-in command" />
+            </div>
+          </div>
+        </div>
       ) : multi ? (
         <>
           <header className="cc-head">
@@ -68,7 +99,16 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
         accounts[0] && <AccountRow provider={provider} account={accounts[0]} multi={false} primary={accounts[0].id === firstOut} compact={compact} mark={mark} heading={name} />
       )}
 
-      {!compact && info?.installed && provider !== 'opencode' && (
+      {!compact && info?.installed && provider === 'opencode' && (
+        <div className="acc-install">
+          <span className="acc-install-label">For OpenRouter, run this in a terminal, choose OpenRouter and connect there. Restart Sable to refresh models. Paid models use credits.</span>
+          <div className="acc-cmd well">
+            <code>opencode auth login</code>
+            <CopyButton text="opencode auth login" label="Copy provider connection command" />
+          </div>
+        </div>
+      )}
+      {!compact && info?.installed && provider !== 'opencode' && !isCliAgent(provider) && (
         <button type="button" className="acc-add" onClick={() => openAddAccount(provider)}>
           <Icon name="plus" size={14} />
           Add account
@@ -82,7 +122,9 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
 function AgentState({ provider, mark, phase }: { provider: ProviderId; mark: ReactNode; phase: 'loading' | 'missing' }) {
   const [checking, setChecking] = useState(false);
   const name = PROVIDER_NAME[provider];
-  const cmd = INSTALL[provider];
+  const cmd = provider === 'opencode' && desktop?.platform === 'win32' ? 'npm install -g opencode-ai'
+    : isCliAgent(provider) && desktop?.platform === 'win32' && CLI_AGENTS[provider].install.startsWith('curl') ? undefined
+    : INSTALL[provider];
   return (
     <div className="acc" data-phase={phase}>
       <div className="acc-line">
@@ -319,7 +361,7 @@ function AccountRow({
               // The welcome only signs in: a signed-in row there is its plan alone. OpenCode signs in to
               // as many model providers as the person adds, so its one action adds one (signing out of
               // one is in its menu, and only once it has one: on its free models there is nothing to leave).
-              compact ? null : provider === 'opencode' ? (
+              compact || (provider === 'opencode' && desktop?.platform !== 'win32') ? null : provider === 'opencode' ? (
                 <button type="button" className="btn btn-sm btn-ghost acc-quiet" onClick={signIn}>
                   Add a provider
                 </button>
@@ -381,7 +423,7 @@ function AccountRow({
                   Rename
                 </MenuItem>
               )}
-              {provider === 'opencode' && signedIn && account.auth.method !== 'free' && (
+              {provider === 'opencode' && desktop?.platform === 'win32' && signedIn && account.auth.method !== 'free' && (
                 <MenuItem icon="sign-out" onSelect={() => setConfirm('out')}>
                   Sign out of a provider
                 </MenuItem>

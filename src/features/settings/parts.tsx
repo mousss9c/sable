@@ -1,3 +1,4 @@
+import { providerOrder } from '@shared/acp-agents';
 import { useEffect, type ReactNode } from 'react';
 import { DEFAULT_ACCOUNT, type Capabilities, type ModeInfo, type ProviderId } from '@shared/protocol';
 import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
@@ -112,12 +113,17 @@ export function Empty({ children }: { children: ReactNode }) {
 /** Installed providers in display order. */
 export function useInstalled(): ProviderId[] {
   const providers = useStore((s) => s.providers);
-  return (['claude', 'codex', 'opencode', 'demo'] as ProviderId[]).filter((id) => providers[id]?.installed);
+  return providerOrder.filter((id) => providers[id]?.installed);
 }
 
 export function ProviderPicker({ value, onChange, id }: { value: ProviderId; onChange: (p: ProviderId) => void; id: string }) {
   const installed = useInstalled();
   if (installed.length < 2) return null;
+  if (installed.length > 4) return (
+    <select className="field" id={id} aria-label="Agent" value={value} onChange={e => onChange(e.target.value as ProviderId)}>
+      {installed.map(p => <option key={p} value={p}>{PROVIDER_NAME[p]}</option>)}
+    </select>
+  );
   return (
     <Segmented
       id={id}

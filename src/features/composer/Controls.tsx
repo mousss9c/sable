@@ -1,9 +1,10 @@
+import { agentOrder } from '@shared/acp-agents';
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { mayCall, useDangerModes } from '@/lib/remote';
 import { DropdownMenu as RM } from 'radix-ui';
 import { useShallow } from 'zustand/react/shallow';
 import type { ModelInfo, ProviderId } from '@shared/protocol';
-import { connectAgent, isSignedIn } from '@/features/connect/plan';
+import { connectAgent, canUseAgent } from '@/features/connect/plan';
 import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
 import { Icon, MODE_ICON } from '@/icons';
 import { baseName, tildePath } from '@/lib/format';
@@ -225,7 +226,7 @@ export function Hits({ text, indices }: { text: string; indices?: number[] }) {
 }
 
 const NO_OTHERS: { provider: ProviderId; m: ModelInfo }[] = [];
-const AGENTS: ProviderId[] = ['claude', 'codex', 'opencode'];
+const AGENTS: ProviderId[] = [...agentOrder];
 
 /**
  * In a session, the models of the other agents the user is signed in to (what their own pickers
@@ -234,7 +235,7 @@ const AGENTS: ProviderId[] = ['claude', 'codex', 'opencode'];
 export function useOtherAgentModels(choice: Choice, open: boolean) {
   const sessionId = choice.sessionId;
   const cwd = useStore((s) => (sessionId ? (s.sessions[sessionId]?.cwd ?? null) : null));
-  const signedIn = useStore(useShallow((s) => sessionId ? AGENTS.filter((p) => p !== choice.provider && isSignedIn(s.providers[p])) : []));
+  const signedIn = useStore(useShallow((s) => sessionId ? AGENTS.filter((p) => p !== choice.provider && canUseAgent(s.providers[p])) : []));
   const visibility = useStore((s) => s.settings.modelVisibility);
   const accounts = useStore(useShallow((s) => signedIn.map((p) => switchModelAccount(s.sessions[sessionId ?? ''], p, s))));
   const caps = useStore(useShallow((s) => signedIn.map((p, i) => accountLiveCaps(s.providerCaps, p, cwd, accounts[i]) ?? seenCaps(p, accounts[i]))));

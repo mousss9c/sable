@@ -1,3 +1,4 @@
+import { providerNames } from './acp-agents';
 import type { ProviderId, WakeCause } from './protocol';
 
 /**
@@ -10,7 +11,7 @@ import type { ProviderId, WakeCause } from './protocol';
  * into a running turn.
  */
 
-const NAME: Record<ProviderId, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', demo: 'Demo' };
+const NAME: Record<ProviderId, string> = providerNames;
 
 /** The agent a delegate step hands its task to, by its tool's name (`delegate_to_codex`, `delegate_to_claude`). */
 export function delegateFrom(toolName: string | undefined): ProviderId | undefined {

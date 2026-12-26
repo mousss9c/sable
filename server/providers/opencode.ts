@@ -1,5 +1,7 @@
+import { CLI_AGENTS, type CliAgent } from '../../shared/acp-agents';
+import { acpExecutable } from '../util/cli-present';
 /**
- * OpenCode, through its Agent Client Protocol server (`opencode acp`): one process serves every
+ * Agent Client Protocol adapter. Each CLI has its own process and capability cache. One process serves every
  * session, each session is an ACP session, and what the agent does streams back as
  * `session/update` notifications that are normalized into the same timeline as the other agents.
  *
@@ -36,6 +38,7 @@ import { AcpClient, AcpError, type AcpExit } from './opencode-acp';
 import {
   ALLOW_ALL_MODE,
   MODES,
+  acpOptions,
   agentModeFor,
   commandsOf,
   describeCall,
@@ -73,8 +76,8 @@ interface CapsInfo {
 }
 
 export class OpenCodeProvider implements Provider {
-  readonly id = 'opencode' as const;
-  readonly name = 'OpenCode';
+  readonly external: boolean;
+  readonly name: string;
 
   /** ACP session id → session */
   readonly sessions = new Map<string, OpenCodeSession>();
@@ -92,24 +95,28 @@ export class OpenCodeProvider implements Provider {
   private probeCommands = new Map<string, Capabilities['commands']>();
   private login_?: { window: ConsoleWindow; cancelled: boolean };
 
-  constructor(readonly ctx: ProviderContext) {}
+  constructor(readonly ctx: ProviderContext, readonly id: 'opencode' | CliAgent = 'opencode') {
+    this.external = id !== 'opencode';
+    this.name = id === 'opencode' ? 'OpenCode' : CLI_AGENTS[id].name;
+  }
 
   configHome(): string {
+    if (this.id !== 'opencode') return path.join(homedir(), { grok: '.grok', gemini: '.gemini', antigravity: '.gemini/antigravity-cli', mistral: '.vibe' }[this.id]);
     return process.env.XDG_DATA_HOME ? path.join(process.env.XDG_DATA_HOME, 'opencode') : path.join(homedir(), '.local', 'share', 'opencode');
   }
 
   // ── process ──
 
   async client(): Promise<AcpClient> {
-    if (this.disposed) throw new Error('OpenCode provider is shut down');
+    if (this.disposed) throw new Error(`${this.name} provider is shut down`);
     this.armIdle();
     if (this.acp?.alive) return this.acp;
     if (!this.starting) {
-      this.starting = AcpClient.start({ log: this.ctx.log, clientVersion: VERSION })
+      this.starting = AcpClient.start({ provider: this.id, log: this.ctx.log, clientVersion: VERSION })
         .then(async (acp) => {
           if (this.disposed) {
             await acp.close();
-            throw new Error('OpenCode provider is shut down');
+            throw new Error(`${this.name} provider is shut down`);
           }
           acp.onNotification = (m, p) => { if (this.acp === acp) this.onNotification(m, p); };
           acp.onRequest = (m, p) => this.acp === acp ? this.onRequest(m, p) : Promise.resolve({ outcome: { outcome: 'cancelled' } });
@@ -126,11 +133,11 @@ export class OpenCodeProvider implements Provider {
 
   /** The process stopped answering (a stopped prompt that never ends): it is stopped; each chat opens again with its next message. */
   abandon(acp: AcpClient) {
-    this.ctx.log('[opencode] giving up the process');
+    this.ctx.log(`[${this.id}] giving up the process`);
     if (this.acp === acp) this.acp = null;
     // Detach every chat before one can resume on the replacement. The old child's eventual exit
     // then owns no sessions, even if a resumed conversation has the same ACP session id.
-    this.detach(acp, 'closed', 'OpenCode did not answer Stop.');
+    this.detach(acp, 'closed', `${this.name} did not answer Stop.`);
     void acp.close().catch(() => {});
   }
 
@@ -140,7 +147,7 @@ export class OpenCodeProvider implements Provider {
       if (this.attached.size || this.capsLoading || this.starting) return this.armIdle();
       const acp = this.acp;
       if (!acp) return;
-      this.ctx.log('[opencode] stopping idle process');
+      this.ctx.log(`[${this.id}] stopping idle process`);
       this.acp = null;
       void acp.close().catch(() => {});
     }, IDLE_STOP_MS);
@@ -150,15 +157,9 @@ export class OpenCodeProvider implements Provider {
   private onExit(acp: AcpClient, info: AcpExit) {
     if (this.acp === acp) this.acp = null;
     if (this.disposed) return;
-    const tail = info.stderr
-      .replace(/\x1b\[[0-9;]*m/g, '')
-      .trim()
-      .split('\n')
-      .slice(-3)
-      .join('\n');
-    this.ctx.log('[opencode] process exited', info.code ?? info.signal ?? '', tail);
-    const msg = `OpenCode stopped${info.code !== null ? ` (code ${info.code})` : ''}`;
-    this.detach(acp, 'died', [msg, tail].filter(Boolean).join('\n'));
+    this.ctx.log('[acp] process exited', this.id, info.code ?? info.signal ?? '');
+    const msg = `${this.name} stopped${info.code !== null ? ` (code ${info.code})` : ''}`;
+    this.detach(acp, 'died', msg);
   }
 
   private detach(acp: AcpClient, reason: 'closed' | 'died', detail: string) {
@@ -191,26 +192,36 @@ export class OpenCodeProvider implements Provider {
 
   private version(force: boolean): Promise<{ installed: boolean; version?: string; problem?: string }> {
     if (this.versionCache && !force) return Promise.resolve(this.versionCache);
-    return runCli('opencode', ['--version'], { timeoutMs: 15_000 }).then((r) => {
+    const bin = acpExecutable('opencode');
+    if (!bin) return Promise.resolve({ installed: false, problem: 'OpenCode is not installed or is not executable.' });
+    return runCli(bin, ['--version'], { timeoutMs: 15_000 }).then((r) => {
       const m = r.stdout.match(/(\d+\.\d+\.\d+[\w.-]*)/);
       this.versionCache =
         r.missing || (!m && r.code !== 0)
-          ? { installed: false, problem: r.missing ? 'OpenCode is not installed (npm i -g opencode-ai)' : `opencode --version failed: ${(r.stderr || r.stdout).trim().split('\n')[0].slice(0, 160)}` }
+          ? { installed: false, problem: r.missing ? 'OpenCode is not installed (npm i -g opencode-ai)' : 'opencode --version failed' }
           : { installed: true, version: m?.[1] ?? r.stdout.trim() };
       return this.versionCache;
     });
   }
 
   async info(force = false): Promise<ProviderInfo> {
+    if (this.id !== 'opencode') {
+      // Some transports start the agent even with --version. Presence is not proof of sign-in.
+      const installed = !!acpExecutable(this.id);
+      return { id: this.id, name: this.name, installed, auth: { loggedIn: false, unknown: installed, method: installed ? 'cli' : undefined } };
+    }
     const v = await this.version(force);
     const base = { id: this.id, name: this.name, installed: v.installed, version: v.version };
     if (!v.installed) return { ...base, auth: { loggedIn: false }, problem: v.problem };
-    const r = await runCli('opencode', ['auth', 'list'], { timeoutMs: 15_000 });
-    return { ...base, auth: r.code === 0 ? parseAuthList(r.stdout) : { loggedIn: true, method: 'free', plan: 'Free models', org: 'No sign-in needed' } };
+    const bin = acpExecutable('opencode');
+    if (!bin) return { ...base, installed: false, auth: { loggedIn: false } };
+    const r = await runCli(bin, ['auth', 'list'], { timeoutMs: 15_000 });
+    return { ...base, auth: r.code === 0 ? parseAuthList(r.stdout) : { loggedIn: false, unknown: true, method: 'cli' } };
   }
 
   /** `opencode auth login` and `logout` are terminal dialogs: each runs in a console window of its own, and ends when that closes. */
   private async inConsole(command: 'login' | 'logout'): Promise<void> {
+    if (this.id !== 'opencode') throw new Error(`Manage sign-in in a terminal with ${CLI_AGENTS[this.id].login}.`);
     await this.cancelLogin();
     if (process.platform !== 'win32') throw new Error(`Run \`opencode auth ${command}\` in a terminal.`);
     if (command === 'login') this.ctx.emit({ type: 'auth.progress', provider: 'opencode', state: 'url', message: 'Finish signing in in the OpenCode window that opened.' });
@@ -245,14 +256,14 @@ export class OpenCodeProvider implements Provider {
   capsOf(info: CapsInfo, mcpServers: McpServerInfo[] = []): Capabilities {
     return {
       models: info.models,
-      modes: MODES,
+      modes: this.external ? [{ id: 'default', name: 'CLI settings', tone: 'ask', description: 'The CLI decides which actions ask. Sable forwards its permission requests.' }] : MODES,
       commands: info.commands,
       skills: [],
       agents: [],
       mcpServers,
       tools: [],
       skillTrigger: '/',
-      features: { images: true, thinking: true, rewind: false, steer: false, compact: info.commands.some((c) => c.name === 'compact'), fast: false },
+      features: { images: !this.external || this.acp?.init?.agentCapabilities?.promptCapabilities?.image === true, thinking: true, rewind: false, steer: false, compact: info.commands.some((c) => c.name === 'compact'), fast: false },
     };
   }
 
@@ -263,7 +274,7 @@ export class OpenCodeProvider implements Provider {
       const r = await acp.request('session/new', { cwd: cwd && existsSync(cwd) ? cwd : homedir(), mcpServers: [] }, 60_000);
       const sid = String(r.sessionId);
       await new Promise((resolve) => setTimeout(resolve, 250)).catch(() => {});
-      const info = this.readOptions(r.configOptions, this.probeCommands.get(sid));
+      const info = this.readOptions(acpOptions(r), this.probeCommands.get(sid));
       this.probeCommands.delete(sid);
       await this.discard(acp, sid);
       return info;
@@ -283,6 +294,7 @@ export class OpenCodeProvider implements Provider {
       models: modelsOf(
         list.find((o) => o.id === 'model' || o.category === 'model'),
         efforts,
+        this.external,
       ),
       efforts,
       commands: commands ?? this.capsCache?.commands ?? [],
@@ -314,6 +326,7 @@ export class OpenCodeProvider implements Provider {
 
   /** The MCP servers named in OpenCode's config (user and project): it does not say which of them started. */
   async servers(cwd?: string): Promise<McpServerInfo[]> {
+    if (this.external) return [];
     try {
       return (await openCodeConfig(homedir(), cwd && existsSync(cwd) ? cwd : undefined)).servers;
     } catch {
@@ -327,8 +340,11 @@ export class OpenCodeProvider implements Provider {
    * unless forced. A failed read keeps what was known: it returns nothing and says nothing.
    */
   limits(force = false): Promise<RateLimit[]> {
+    if (this.external) return Promise.resolve([]);
     if (!force && this.limitsRead && Date.now() - this.limitsRead.at < LIMITS_TTL_MS) return this.limitsRead.run;
-    const run = runCli('opencode', ['api', 'experimental.usage.limits'], { timeoutMs: 20_000 }).then((r) => {
+    const bin = acpExecutable('opencode');
+    if (!bin) return Promise.resolve([]);
+    const run = runCli(bin, ['api', 'experimental.usage.limits'], { timeoutMs: 20_000 }).then((r) => {
       if (r.code !== 0) return [];
       const json = JSON.parse(r.stdout.slice(r.stdout.indexOf('{'))) as unknown;
       const { limits, meta } = mapGoLimits(json);
@@ -345,7 +361,7 @@ export class OpenCodeProvider implements Provider {
    * so loading its history never feeds old frames to the live chat. */
   async delegateReceipts(session: string, cwd: string, _after: string | undefined, wanted: import('../core/delegate-result').WantedReceipts, signal = AbortSignal.timeout(3000)) {
     const deadline = Date.now() + 3000;
-    const reader = await AcpClient.start({ log: this.ctx.log, clientVersion: VERSION, initTimeoutMs: 3000 });
+    const reader = await AcpClient.start({ provider: this.id, log: this.ctx.log, clientVersion: VERSION, initTimeoutMs: 3000 });
     const ids = new Set<string>();
     let words = '', message: string | undefined, sawUser = false;
     reader.onNotification = (method, p) => {
@@ -376,6 +392,7 @@ export class OpenCodeProvider implements Provider {
 
   async history(cwd?: string, limit?: number): Promise<HistoryEntry[]> {
     const acp = await this.client();
+    if (this.external && !acp.init?.agentCapabilities?.sessionCapabilities?.list) return [];
     const out: HistoryEntry[] = [];
     let cursor: string | undefined;
     for (let page = 0; page < 20; page++) {
@@ -384,7 +401,7 @@ export class OpenCodeProvider implements Provider {
         const title = typeof s.title === 'string' ? s.title : '';
         // A session that never had a message keeps OpenCode's placeholder title.
         if (!title || /^New session - \d{4}-/.test(title)) continue;
-        out.push({ provider: 'opencode', providerSessionId: String(s.sessionId), title, cwd: typeof s.cwd === 'string' ? s.cwd : undefined, updatedAt: Date.parse(s.updatedAt) || 0 });
+        out.push({ provider: this.id, providerSessionId: String(s.sessionId), title, cwd: typeof s.cwd === 'string' ? s.cwd : undefined, updatedAt: Date.parse(s.updatedAt) || 0 });
       }
       cursor = r.nextCursor ?? undefined;
       if (!cursor || (limit && out.length >= limit)) break;
@@ -415,7 +432,7 @@ export class OpenCodeProvider implements Provider {
     this.disposed = true;
     clearTimeout(this.idleTimer);
     await this.cancelLogin();
-    for (const s of this.attached.keys()) s.onServerDied('closed', 'OpenCode provider is shut down');
+    for (const s of this.attached.keys()) s.onServerDied('closed', `${this.name} provider is shut down`);
     this.attached.clear();
     this.sessions.clear();
     const acp = this.acp ?? (await this.starting?.catch(() => null)) ?? null;
@@ -505,7 +522,7 @@ class OpenCodeSession implements ProviderSession {
   ) {}
 
   private log(...a: unknown[]) {
-    this.provider.ctx.log('[opencode]', ...a);
+    this.provider.ctx.log(`[${this.provider.id}]`, ...a);
   }
 
   // ── lifecycle ──
@@ -521,7 +538,12 @@ class OpenCodeSession implements ProviderSession {
     let found: Obj | undefined;
     if (stored) {
       try {
-        if (loadTranscript) {
+        const can = acp.init?.agentCapabilities;
+        if (this.provider.external && !loadTranscript && !can?.sessionCapabilities?.resume) {
+          if (!can?.loadSession) throw new Error('Resume is unavailable');
+          // No route until load completes, since Sable already has this transcript.
+          found = await acp.request('session/load', { sessionId: stored, ...base }, 120_000);
+        } else if (loadTranscript) {
           rt.reset([]);
           this.sessionId = stored;
           this.provider.sessions.set(stored, this);
@@ -535,26 +557,27 @@ class OpenCodeSession implements ProviderSession {
         if (!ownsProcess()) throw err;
         this.replaying = undefined;
         if (this.provider.sessions.get(stored) === this) this.provider.sessions.delete(stored);
+        if (this.provider.external) throw new Error(`${this.provider.name} could not reopen this chat. Check sign-in or start a new chat.`);
         this.log('could not resume', stored, errMsg(err));
         found = undefined;
         rt.notice('info', 'OpenCode no longer has this conversation', 'Starting a new one in the same folder.');
       }
     }
     const resp: Obj = found ?? (await acp.request('session/new', base, 60_000));
-    if (!ownsProcess()) throw new Error('OpenCode session closed while opening');
+    if (!ownsProcess()) throw new Error(`${this.provider.name} session closed while opening`);
     this.sessionId = found ? stored! : String(resp.sessionId);
     this.provider.sessions.set(this.sessionId, this);
-    this.options = (resp.configOptions as Obj[]) ?? [];
+    this.options = acpOptions(resp);
     this.readApplied();
     const info = this.provider.readOptions(this.options);
     const servers = await this.provider.servers(rt.meta.cwd);
-    if (!ownsProcess()) throw new Error('OpenCode session closed while opening');
+    if (!ownsProcess()) throw new Error(`${this.provider.name} session closed while opening`);
     this.dead = false;
     rt.setCaps(this.provider.capsOf(info, servers));
     const model = this.applied.model;
-    rt.update({ providerSessionId: this.sessionId, model: rt.meta.model || model || '', mode: MODES.some((m) => m.id === rt.meta.mode) ? rt.meta.mode : 'build' });
+    rt.update({ providerSessionId: this.sessionId, model: rt.meta.model || model || '', mode: this.provider.external ? 'default' : MODES.some((m) => m.id === rt.meta.mode) ? rt.meta.mode : 'build' });
     if (!rt.meta.model && !model) {
-      const def = info.models.find((m) => m.isDefault) ?? info.models[0];
+      const def = info.models.find((m) => m.isDefault) ?? (this.provider.external ? undefined : info.models[0]);
       if (def) rt.update({ model: def.id });
     }
     if (rt.meta.titleSource === 'auto' && rt.meta.title === 'New session' && loadTranscript) {
@@ -580,7 +603,7 @@ class OpenCodeSession implements ProviderSession {
     this.prompts.abort();
     const turn = this.turn;
     if (turn) {
-      rt.returnUnwritten((turn.receipts ?? []).map(entry => entry.item.id), 'The OpenCode process ended before confirming the prompt.');
+      rt.returnUnwritten((turn.receipts ?? []).map(entry => entry.item.id), `The ${this.provider.name} process ended before confirming the prompt.`);
       this.finishReceipts(turn, false);
       turn.done = true;
       clearTimeout(turn.stop);
@@ -599,7 +622,7 @@ class OpenCodeSession implements ProviderSession {
     if (waiting) this.drainQueue();
     else {
       const queued = this.queue.splice(0);
-      rt.returnUnwritten(queued.map(entry => entry.item.id), 'The OpenCode process ended before sending the waiting input.');
+      rt.returnUnwritten(queued.map(entry => entry.item.id), `The ${this.provider.name} process ended before sending the waiting input.`);
       for (const entry of queued) entry.release?.(true);
     }
   }
@@ -658,9 +681,14 @@ class OpenCodeSession implements ProviderSession {
     const opt = this.options.find((o) => o.id === id || o.category === category);
     if (!opt || !((opt.options as Obj[] | undefined) ?? []).some((o) => o.value === value)) return;
     const acp = await this.provider.client();
-    const r = await acp.request('session/set_config_option', { sessionId: this.sessionId, configId: opt.id, value }, 30_000);
-    if (Array.isArray(r?.configOptions)) this.options = r.configOptions;
-    // An answer without the list: the change went through as asked.
+    const r = opt.legacy
+      ? await acp.request('session/set_model', { sessionId: this.sessionId, modelId: value }, 30_000)
+      : await acp.request('session/set_config_option', { sessionId: this.sessionId, configId: opt.id, value }, 30_000);
+    if (Array.isArray(r?.configOptions)) this.options = acpOptions(r);
+    else if (!opt.legacy && id === 'model' && (this.provider.external || value.startsWith('openrouter/'))) {
+      throw new Error('The agent did not confirm the model. The message was not sent.');
+    }
+    // The legacy model setter acknowledges success with an empty result.
     else this.options = this.options.map((o) => (o === opt ? { ...o, currentValue: value } : o));
     this.readApplied();
   }
@@ -670,8 +698,12 @@ class OpenCodeSession implements ProviderSession {
     // A queued message drained inside the provider keeps the mode the work had while a switch is held.
     const mode = this.rt.workMode;
     // The model first: the efforts a model offers come with it.
-    if (model && model !== this.applied.model) await this.setOption('model', 'model', model).catch((err) => this.rt.notice('error', 'Could not switch the model', errMsg(err)));
+    if (model && model !== this.applied.model) {
+      await this.setOption('model', 'model', model);
+      if (this.applied.model !== model) throw new Error(`${this.provider.name} did not confirm the selected model. Choose an available model before sending.`);
+    }
     if (effort && effort !== this.applied.effort) await this.setOption('effort', 'thought_level', effort).catch((err) => this.log('effort', errMsg(err)));
+    if (this.provider.external) return;
     const want = agentModeFor(mode);
     if (want === this.applied.mode) return;
     const failed = await this.setOption('mode', 'mode', want).then(() => undefined, (err: unknown) => errMsg(err));
@@ -723,6 +755,9 @@ class OpenCodeSession implements ProviderSession {
       // as asking (core/self-control.ts): a build without that option would run it in Build.
       if (this.applied.mode !== agentModeFor('plan') && entries.some((x) => agentOrigin(this.rt.get<UserItem>(x.item.id)?.text ?? x.item.text))) {
         throw new Error("OpenCode did not confirm Plan for this chat, so a message from another chat's agent was not sent.");
+      }
+      if (this.provider.external && !rt.caps?.features.images && entries.some(x => x.item.attachments?.some(a => a.kind === 'image'))) {
+        throw new Error(`${this.provider.name} did not advertise image support.`);
       }
       acp = await this.provider.client();
     } catch (err) {
@@ -838,7 +873,7 @@ class OpenCodeSession implements ProviderSession {
       return this.armQuiet(turn);
     }
     this.log('the prompt said nothing for', PROMPT_QUIET_MS / 60_000, 'minutes: cancelling it');
-    turn.quiet = QUIET_ERROR;
+    turn.quiet = this.provider.external ? `${this.provider.name} stopped answering for 10 minutes.` : QUIET_ERROR;
     void this.provider.client().then((acp) => acp.notify('session/cancel', { sessionId: this.sessionId }), () => {});
     clearTimeout(turn.stop);
     turn.stop = setTimeout(() => this.stopTimedOut(turn), STOP_GRACE_MS);
@@ -863,13 +898,13 @@ class OpenCodeSession implements ProviderSession {
     const cancelled = reason === 'cancelled';
     // Cut for silence after its prompt went: OpenCode had the message, so it is never put back to go again.
     const hadIt = !!turn.quiet && turn.sent === true;
-    if ((!turn.sent || error || cancelled) && !hadIt) rt.returnUnwritten((turn.receipts ?? []).map(entry => entry.item.id), error ?? 'The turn ended before OpenCode wrote the prompt.');
+    if ((!turn.sent || error || cancelled) && !hadIt) rt.returnUnwritten((turn.receipts ?? []).map(entry => entry.item.id), error ?? `The turn ended before ${this.provider.name} wrote the prompt.`);
     this.finishReceipts(turn, hadIt || (!!result && turn.sent === true && !cancelled));
     if (this.closed && !rt.turnActive) return;
     rt.cancelPrompts();
     rt.settle(error ? 'error' : 'cancelled');
     if (cancelled) rt.notice('interrupted', 'Interrupted');
-    else if (reason === 'refusal') rt.notice('info', 'OpenCode declined to answer');
+    else if (reason === 'refusal') rt.notice('info', `${this.provider.name} declined to answer`);
     else if (reason === 'max_tokens' || reason === 'max_turn_requests') rt.notice('info', 'The turn stopped at its limit');
     const u = result?.usage as Obj | undefined;
     const input = Number(u?.inputTokens) || 0;
@@ -879,7 +914,7 @@ class OpenCodeSession implements ProviderSession {
     rt.update({
       usage: { ...prev, inputTokens: prev.inputTokens + input, outputTokens: prev.outputTokens + output, cacheReadTokens: (prev.cacheReadTokens ?? 0) + (Number(u?.cachedReadTokens) || 0), turns: prev.turns + 1 },
     });
-    if (error) rt.notice('error', 'OpenCode could not finish the turn', error);
+    if (error) rt.notice('error', `${this.provider.name} could not finish the turn`, error);
     else if (!cancelled && compacting) rt.notice('compact', 'Context compacted');
     rt.endTurn(error);
     this.drainQueue();
@@ -1009,12 +1044,13 @@ class OpenCodeSession implements ProviderSession {
             ...prev,
             contextTokens: typeof u.used === 'number' ? u.used : prev.contextTokens,
             contextWindow: typeof u.size === 'number' ? u.size : prev.contextWindow,
-            costUsd: typeof u.cost?.amount === 'number' && u.cost.amount > 0 ? u.cost.amount : prev.costUsd,
+            costUsd: typeof u.cost?.amount === 'number' && u.cost.amount > 0 && (u.cost.currency === 'USD' || (!this.provider.external && !u.cost.currency)) ? u.cost.amount : prev.costUsd,
           },
         });
         return;
       }
       case 'current_mode_update':
+        if (this.provider.external) return;
         // While a switch is held the agent reports the mode the work has; the one chosen for the next message stays.
         if (typeof u.currentModeId === 'string' && !rt.dangerHeld && agentModeFor(rt.meta.mode) !== u.currentModeId) rt.update({ mode: u.currentModeId });
         // What OpenCode runs now, whoever switched it: the next message's choice is checked against this.
@@ -1022,8 +1058,10 @@ class OpenCodeSession implements ProviderSession {
         return;
       case 'config_option_update':
         if (Array.isArray(u.configOptions)) {
-          this.options = u.configOptions;
+          this.options = acpOptions(u);
           this.readApplied();
+          const info = this.provider.readOptions(this.options, rt.caps?.commands);
+          rt.setCaps(this.provider.capsOf(info, rt.caps?.mcpServers));
         }
         return;
       case 'available_commands_update': {
@@ -1092,13 +1130,14 @@ class OpenCodeSession implements ProviderSession {
 
   async onPermission(p: Obj): Promise<unknown> {
     const rt = this.rt;
-    const options = ((p.options as Obj[]) ?? []).filter((o) => typeof o?.optionId === 'string');
+    const options = ((p.options as Obj[]) ?? []).filter((o) => typeof o?.optionId === 'string' && ['allow_once', 'allow_always', 'reject_once', 'reject_always'].includes(o.kind));
+    if (!options.length) return { outcome: { outcome: 'cancelled' } };
     const pickKind = (...kinds: string[]) => options.find((o) => kinds.includes(String(o.kind)))?.optionId as string | undefined;
     const selected = (optionId: string) => ({ outcome: { outcome: 'selected', optionId } });
     // "Allow all" answers at once only when it is the mode this work runs under (a phone's switch
     // during the turn is held: `SessionRuntime.workMode`), and only ever with a one-time grant: an
     // "always" would outlive the mode inside OpenCode (review wave 8, #5).
-    if (rt.answersAtOnce(rt.workMode === ALLOW_ALL_MODE)) {
+    if (!this.provider.external && rt.answersAtOnce(rt.workMode === ALLOW_ALL_MODE)) {
       const yes = pickKind('allow_once');
       if (yes) return selected(yes);
     }
@@ -1134,7 +1173,7 @@ class OpenCodeSession implements ProviderSession {
     if (tool && rt.get<ToolItem>(tool.id)?.status === 'awaiting') rt.patch<ToolItem>(tool.id, { status: answer && options.find((o) => o.optionId === answer.optionId && /allow/.test(String(o.kind))) ? 'running' : answer ? 'denied' : 'cancelled' });
     // The person's answer: the time they took is not OpenCode's silence.
     if (this.turn?.sent) this.heard(this.turn);
-    return answer ? selected(answer.optionId) : { outcome: { outcome: 'cancelled' } };
+    return answer && options.some(o => o.optionId === answer.optionId) ? selected(answer.optionId) : { outcome: { outcome: 'cancelled' } };
   }
 
   // ── other ──

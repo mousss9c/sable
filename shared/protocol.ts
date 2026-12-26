@@ -9,7 +9,7 @@
 
 // ───────────────────────────── providers & auth ─────────────────────────────
 
-export type ProviderId = 'claude' | 'codex' | 'opencode' | 'demo';
+export type ProviderId = 'claude' | 'codex' | 'opencode' | import('./acp-agents').CliAgent | 'demo';
 
 export interface AuthState {
   loggedIn: boolean;
