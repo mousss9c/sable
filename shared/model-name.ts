@@ -8,3 +8,21 @@ export function gptName(name: string): string {
   const m = /^GPT-(\d+(?:\.\d+)*)-([A-Za-z][\w-]*)$/.exec(name);
   return m ? `GPT-${m[1]} ${m[2].replace(/-/g, ' ')}` : name;
 }
+
+
+/**
+ * The model's own name, without the provider label some agents put in front of it:
+ * "OpenCode API / DeepSeek V3.2" → "DeepSeek V3.2", "OpenRouter · OpenRouter / Claude Sonnet 4.5"
+ * → "Claude Sonnet 4.5". The mark and the group heading already say where it comes from.
+ */
+export function modelDisplayName(name: string): string {
+  const original = name.trim();
+  let out = original;
+  const prefix = /^(?:OpenCode\s+(?:API|Zen|Go)|OpenRouter|OpenAI|Anthropic|Google|xAI|GitHub\s+Copilot)\s*(?:\/|·)\s*/i;
+  for (let i = 0; i < 6; i++) {
+    const next = out.replace(prefix, '').trim();
+    if (next === out) break;
+    out = next;
+  }
+  return out || original;
+}

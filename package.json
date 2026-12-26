@@ -32,7 +32,7 @@
     "desktop:icon": "node scripts/make-icon.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "test:linux": "vitest run --maxWorkers=2 tests/linux.test.ts tests/linux-process.test.ts tests/login-env.test.ts tests/which.test.ts tests/attention.test.ts tests/awake.test.ts tests/desktop-folder.test.ts tests/device.test.ts tests/capture.test.ts tests/composer-attach.test.ts tests/local-files.test.ts tests/settings-files.test.ts tests/opencode-map.test.ts tests/acp-agents.test.ts tests/provider-colors.test.ts tests/provider-name.test.ts tests/provider-backdrop.test.ts tests/provider-check.test.ts tests/openrouter-connect.test.ts tests/openrouter-card.test.ts tests/provider-usage.test.ts",
+    "test:linux": "vitest run --maxWorkers=2 tests/linux.test.ts tests/linux-process.test.ts tests/login-env.test.ts tests/which.test.ts tests/attention.test.ts tests/awake.test.ts tests/desktop-folder.test.ts tests/device.test.ts tests/capture.test.ts tests/composer-attach.test.ts tests/local-files.test.ts tests/settings-files.test.ts tests/opencode-map.test.ts tests/acp-agents.test.ts tests/provider-colors.test.ts tests/provider-name.test.ts tests/provider-backdrop.test.ts tests/provider-check.test.ts tests/openrouter-connect.test.ts tests/openrouter-card.test.ts tests/provider-usage.test.ts tests/model-prefixes.test.ts",
     "test:watch": "vitest"
   },
   "devDependencies": {

@@ -445,7 +445,7 @@ describe('the panel: one column, the models nearest the phrase, no empty band', 
     const src = read('src/features/composer/Phrase.tsx');
     expect(src).not.toMatch(/Ultracode<|data-uc|SwitchLook|mx-rung|mx-scale|mx-agent|aimsAt/);
     // Every row: the mark, the name, and the check (or, for another agent's model while the chat works, why it waits).
-    expect(src).toMatch(/<ProviderMark provider=\{provider\} size=\{14\} className="mm-mark" \/>\n\s+<span className="mm-name truncate">/);
+    expect(src).toMatch(/<ProviderMark provider=\{markProviderFor\(provider, m\)\} size=\{14\} className="mm-mark" \/>\n\s+<span className="mm-name truncate" title=\{n\}>/);
     expect(src).toMatch(/<span className="mm-check">\{current && <Icon name="check" size=\{14\} \/>\}<\/span>/);
     expect(src).toMatch(/<span className="mx-why">After this turn<\/span>/);
     // The effort is the slider of stops; the speeds are one segmented row.

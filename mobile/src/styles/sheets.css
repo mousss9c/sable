@@ -507,6 +507,21 @@
   text-overflow: ellipsis;
 }
 
+/* Model names can be long: two lines are readable on a phone, with the full name in the title. */
+.mp-sheet .mp-models .mp-row {
+  height: auto;
+  min-height: 48px;
+  padding-block: 6px;
+}
+
+.mp-sheet .mp-models .mp-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
 /* An agent switch that waits for the chat's turn to end. */
 .mp-due {
   flex-shrink: 0;

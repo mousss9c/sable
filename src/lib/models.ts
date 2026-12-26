@@ -1,5 +1,5 @@
 import type { Effort, ModelInfo, ProviderId } from '@shared/protocol';
-import { gptName } from '@shared/model-name';
+import { gptName, modelDisplayName } from '@shared/model-name';
 
 // ───────────────────────── reasoning effort ─────────────────────────
 
@@ -40,7 +40,7 @@ const VERSION = /\d+(?:\.\d+)*/;
 const VERSIONED_NAME = /^[A-Za-z][\w-]*(?:[ -][\w.-]*\w){0,2}$/;
 
 /** GPT names in one family ("GPT-6.3-Astra" → "GPT-6.3 Astra"; shared/model-name.ts). */
-export { gptName };
+export { gptName, modelDisplayName };
 
 /** The key a model's visibility override is stored under in `AppSettings.modelVisibility`. */
 export const visibilityKey = (provider: ProviderId, modelId: string) => `${provider}:${modelId}`;
@@ -62,7 +62,7 @@ function namedIn(description: string | undefined): string | undefined {
 function resolvedName(m: ModelInfo): string | undefined {
   // A variant ('opus[1m]': a longer context) keeps the name the agent gives it, never its base model's.
   if (!m.resolved || m.resolved === m.id || /\[.*\]$/.test(m.resolved) || /\[.*\]$/.test(m.id)) return undefined;
-  const name = readableId(m.resolved);
+  const name = modelDisplayName(readableId(m.resolved));
   return VERSION.test(name) && VERSIONED_NAME.test(name) ? name : undefined;
 }
 
@@ -84,7 +84,7 @@ export function aliasTarget(m: ModelInfo): string | undefined {
 export function modelName(m: ModelInfo | undefined, models?: readonly ModelInfo[]): string | undefined {
   if (!m) return undefined;
   const named = namedIn(m.description) ?? resolvedName(m);
-  const own = named && (aliasTarget(m) || named.toLowerCase().startsWith(m.name.toLowerCase())) ? named : m.name;
+  const own = modelDisplayName(named && (aliasTarget(m) || named.toLowerCase().startsWith(m.name.toLowerCase())) ? named : m.name);
   // A bare family ("Opus", "Fable") reads as the newest of that family the list names, once it is known.
   return gptName(VERSION.test(own) ? own : (newestOfFamilyNamed(own, models, m.id) ?? own));
 }
@@ -102,7 +102,7 @@ function newestOfFamilyNamed(name: string, models: readonly ModelInfo[] | undefi
   let best: { name: string; version: number[] } | undefined;
   for (const m of models) {
     if (m.id === skip) continue;
-    const n = namedIn(m.description) ?? resolvedName(m) ?? m.name;
+    const n = modelDisplayName(namedIn(m.description) ?? resolvedName(m) ?? m.name);
     const f = familyOf(n);
     if (f.family !== family || !f.version.length) continue;
     if (!best || compareVersions(f.version, best.version) > 0) best = { name: n, version: f.version };
@@ -124,7 +124,7 @@ export function modelNameById(id: string | undefined, models: ModelInfo[] | unde
     const d = models?.find((m) => m.isDefault && m.id !== 'default');
     if (d) return modelName(d, models);
   }
-  const readable = readableId(id);
+  const readable = modelDisplayName(readableId(id));
   // A bare family id ("opus", "fable[1m]"): the newest of that family the list names, else the family alone.
   return gptName(VERSION.test(readable) ? readable : (newestOfFamilyNamed(readable, models) ?? readable));
 }
@@ -132,6 +132,8 @@ export function modelNameById(id: string | undefined, models: ModelInfo[] | unde
 /** An id made readable: "claude-opus-5-5-20261101" → "Opus 5.5", "gpt-6.1-sol" → "GPT-6.1-Sol". */
 function readableId(id: string): string {
   const words = id
+    .replace(/^openrouter\/[^/]+\//i, '')
+    .replace(/^(?:opencode|openrouter)\//i, '')
     .replace(/\[.*?\]$/, '')
     .replace(/^claude-/, '')
     .replace(/-\d{8}$/, '')

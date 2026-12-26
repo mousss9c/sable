@@ -5,7 +5,7 @@ import { defaultLevel } from '@shared/effort';
 import { PROVIDER_NAME, ProviderMark, ProviderName } from '@/art/Logo';
 import { isOpenRouterModel } from '@shared/provider-marks';
 import { Icon, MODE_ICON } from '@/icons';
-import { aliasTarget, chosenName, currentGeneration, defaultableSpeeds, effortName, findModel, inMenuOrder, modelName, visibilityKey, visibleModels } from '@/lib/models';
+import { aliasTarget, chosenName, currentGeneration, defaultableSpeeds, effortName, findModel, inMenuOrder, modelDisplayName, modelName, visibilityKey, visibleModels } from '@/lib/models';
 import { setSettings } from '@/state/actions';
 import { useActiveProvider } from '@/state/hooks';
 import { useStore } from '@/state/store';
@@ -40,7 +40,7 @@ function Pick<T extends string>({ label, value, shown, options, onChange }: { la
           {options.map((o) => (
             <RM.Item key={o.value} className="menu-item mm-row" data-current={o.value === value || undefined} onSelect={() => onChange(o.value)}>
               {o.icon && <Icon name={o.icon} size={15} className="mm-lead" />}
-              <span className="mm-name truncate">{o.label}</span>
+              <span className="mm-name truncate" title={o.label}>{o.label}</span>
               <span className="mm-check">{o.value === value && <Icon name="check" size={14} />}</span>
             </RM.Item>
           ))}
@@ -135,11 +135,11 @@ export function Models() {
           <ul className="mset-list" aria-label={`${PROVIDER_NAME[provider]} models`}>
             {models.map((m) => {
               const target = aliasTarget(m);
-              const name = target ? m.name.replace(/\s*\(.*\)\s*$/, '') : (modelName(m, models) ?? m.id);
+              const name = target ? modelDisplayName(m.name).replace(/\s*\(.*\)\s*$/, '') : (modelName(m, models) ?? m.id);
               const on = shownFor(m.id);
               return (
                 <li key={m.id} className="mset-row" data-off={!on || undefined}>
-                  <span className="mset-name truncate">
+                  <span className="mset-name truncate" title={target ? `${name} (${target})` : name}>
                     {name}
                     {target && <span className="mset-dim">{target}</span>}
                     {m.group && (

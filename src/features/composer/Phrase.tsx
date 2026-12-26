@@ -83,7 +83,7 @@ const PERSISTENT_WORD = 'Persistent';
 /** The disabled track of a model with one level or none: two stops with no names. */
 const NO_STOPS = ['', ''] as const;
 /** The panel's width (composer.css `.mx`): one column of models, the scale and the speeds across it. */
-export const PANEL_W = 256;
+export const PANEL_W = 320;
 /** The speed row's pill: the pane's corner (16) less its 4 px inset and the track's 3 px to the pill. */
 const SPEED_PILL_R = 9;
 const keyOf = (p: ProviderId, id: string) => `${p}\u0001${id}`;
@@ -655,7 +655,7 @@ const Phrase = forwardRef<PhraseHandle, Props & { late: boolean }>(function Phra
     const body = (
       <>
         <ProviderMark provider={markProviderFor(provider, m)} size={14} className="mm-mark" />
-        <span className="mm-name truncate">
+        <span className="mm-name truncate" title={n}>
           <Hits text={n} indices={hit?.indices} />
         </span>
         {held ? <span className="mx-why">After this turn</span> : <span className="mm-check">{current && <Icon name="check" size={14} />}</span>}
@@ -739,6 +739,7 @@ const Phrase = forwardRef<PhraseHandle, Props & { late: boolean }>(function Phra
               data-word={word ? '' : undefined}
               data-roll={roll}
               data-late={late || undefined}
+              title={name}
               aria-label={aria}
               aria-keyshortcuts={`ArrowUp ArrowDown ${isMac ? 'Meta+Alt' : 'Alt'}+ArrowRight ${isMac ? 'Meta+Alt' : 'Alt'}+ArrowLeft ${isMac ? 'Meta' : 'Control'}+Period`}
               parts={parts}

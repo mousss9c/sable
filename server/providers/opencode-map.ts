@@ -2,6 +2,7 @@ import type { Attachment, AuthState, CommandInfo, Effort, LimitsMeta, ModeInfo, 
 import { compactScope, fileLine, scopeLines } from '../core/permission-scope';
 import { makeFileDiff } from '../../shared/diff';
 import { describeTool, previewDiff, type ToolView } from './claude-tools';
+import { modelDisplayName } from '../../shared/model-name';
 
 /** Maps what OpenCode says over ACP into Sable's timeline model. Pure: nothing here touches a process. */
 
@@ -50,9 +51,9 @@ function bareName(option: Obj): string {
   const value = String(option.value);
   const slash = value.indexOf('/');
   const prefix = slash > 0 ? value.slice(0, slash) : '';
-  if (name && prefix && name.toLowerCase().startsWith(`${prefix.toLowerCase()}/`)) return name.slice(prefix.length + 1).trim();
-  if (name) return name;
-  return value.slice(slash + 1);
+  if (name && prefix && name.toLowerCase().startsWith(`${prefix.toLowerCase()}/`)) return modelDisplayName(name.slice(prefix.length + 1));
+  if (name) return modelDisplayName(name);
+  return modelDisplayName(value.slice(slash + 1));
 }
 
 // ACP v1 permits groups of select options. Earlier agents instead expose a separate model
@@ -104,9 +105,8 @@ export function modelsOf(option: Obj | undefined, efforts?: Effort[], native = f
     routes.add(m.name);
   }
   for (const { m } of models) if (m.group === 'OpenRouter') {
-    // The composer searches and deduplicates by visible name across all groups.
-    const route = m.id.slice('openrouter/'.length);
-    m.name = `OpenRouter · ${repeated.has(m.name) ? route : m.name}`;
+    // The model's own name comes first; a second route with the same title says which route it is after it.
+    if (repeated.has(m.name)) m.name = `${m.name} · ${m.id.slice('openrouter/'.length)}`;
     m.picker = true;
   }
   // Sections in order, each keeping the agent's own order inside.

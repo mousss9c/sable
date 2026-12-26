@@ -75,9 +75,9 @@ describe('sheets on one edge', () => {
     expect(rule(css, ".mp-row[data-on]")).toContain('background-color: var(--fill-2);');
     const tsx = src('screens/Setup.tsx');
     // cook r13: the chat's own models lead with the agent's mark only where agents differ (tests/mobile-r13.test.ts)
-    expect(tsx).toContain('<PanelRow key={m.id} mark={panelMarks(s.others) ? s.agent : undefined} on={m.id === s.model} onPick={() => s.onModel(m.id)}>');
-    expect(tsx).toContain('<h4 className="mp-away-head">{PROVIDER_NAME[o.provider]}</h4>');
-    expect(tsx).toMatch(/<ProviderMark provider=\{o\.provider\} size=\{18\} \/>\s*<span className="mp-name">\{m\.name\}<\/span>/);
+    expect(tsx).toContain('<PanelRow key={m.id} title={m.id === s.model ? (name ?? m.name) : m.name} mark={s.agent && (panelMarks(s.others) || isOpenRouterModel(s.agent, m)) ? markProviderFor(s.agent, m) : undefined} on={m.id === s.model} onPick={() => s.onModel(m.id)}>');
+    expect(tsx).toContain('<h4 className="mp-away-head"><ProviderName provider={o.provider} /></h4>');
+    expect(tsx).toMatch(/<ProviderMark provider=\{markProviderFor\(o\.provider, m\)\} size=\{18\} \/>\s*<span className="mp-name">\{m\.name\}<\/span>/);
   });
   it('the foot\'s hairline runs on the gutter', () => {
     // cook r13: on the row's pill edge (4 px in the body's 8: 12 from the sheet's), as the speeds (tests/mobile-edges-r10.test.ts)

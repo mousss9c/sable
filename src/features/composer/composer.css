@@ -1402,7 +1402,7 @@
    none shows the quiet disabled track), so a pick never moves a row under the pointer. The list is as long as it is now (`--mx-rows`,
    panel-nav.ts `panelRows`), scrolling past twelve rows. ── */
 .mx {
-  width: 256px;
+  width: 320px;
   min-width: 0;
 }
 

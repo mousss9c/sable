@@ -90,7 +90,7 @@ export function ModelPhrase({ model, effort, levels, open, onOpen }: { model?: s
   // Shown, not offered (a browser may not change a chat's model or effort: web/allow.ts): the same words, still.
   if (!onOpen)
     return (
-      <span ref={ref as unknown as React.Ref<HTMLSpanElement>} className="phrase" role="img" aria-disabled="true" aria-label={`${model}${effort ? `, ${effort}` : ''}`}>
+      <span ref={ref as unknown as React.Ref<HTMLSpanElement>} className="phrase" role="img" aria-disabled="true" title={model} aria-label={`${model}${effort ? `, ${effort}` : ''}`}>
         <PhraseWords model={model} effort={effort} levels={levels} />
       </span>
     );
@@ -101,6 +101,7 @@ export function ModelPhrase({ model, effort, levels, open, onOpen }: { model?: s
       className="phrase"
       aria-expanded={open}
       aria-haspopup="dialog"
+      title={model}
       aria-label={`${model}${effort ? `, ${effort}` : ''}`}
       onPointerDown={(e) => e.preventDefault()}
       onClick={(e) => (e.stopPropagation(), haptic('tap'), onOpen())}
@@ -301,7 +302,7 @@ export function ModelSheet({ open, onClose, s }: { open: boolean; onClose: () =>
               // cook r11 (CLAUDE.md, phone 2.18, the desktop's panel): every model leads with its agent's mark, the names
               // on one edge; the row in use is a flat pill with its check. cook r13: only where agents differ (another
               // agent's models are listed); four rows of one agent's mark said nothing and read as bullets (critic r20 P04b).
-              <PanelRow key={m.id} mark={s.agent && (panelMarks(s.others) || isOpenRouterModel(s.agent, m)) ? markProviderFor(s.agent, m) : undefined} on={m.id === s.model} onPick={() => s.onModel(m.id)}>
+              <PanelRow key={m.id} title={m.id === s.model ? (name ?? m.name) : m.name} mark={s.agent && (panelMarks(s.others) || isOpenRouterModel(s.agent, m)) ? markProviderFor(s.agent, m) : undefined} on={m.id === s.model} onPick={() => s.onModel(m.id)}>
                 {m.id === s.model ? (name ?? m.name) : m.name}
               </PanelRow>
             ))
@@ -324,6 +325,7 @@ export function ModelSheet({ open, onClose, s }: { open: boolean; onClose: () =>
                     key={m.id}
                     type="button"
                     className="mp-row"
+                    title={m.name}
                     aria-label={`Switch to ${PROVIDER_NAME[o.provider]} with ${m.name}`}
                     aria-disabled={s.othersOff || undefined}
                     onClick={() => {
@@ -387,7 +389,7 @@ export function ModeSheet({ open, onClose, s }: { open: boolean; onClose: () => 
 }
 
 /** One choice of a list: 48 px, its mark or icon, its name, the check at its end when it is the one in use. */
-function PanelRow({ on, onPick, mark, icon, tone, children }: { on: boolean; onPick: () => void; mark?: MarkProviderId; icon?: IconName; tone?: ModeTone; children: ReactNode }) {
+function PanelRow({ on, onPick, mark, icon, tone, title, children }: { on: boolean; onPick: () => void; mark?: MarkProviderId; icon?: IconName; tone?: ModeTone; title?: string; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -396,6 +398,7 @@ function PanelRow({ on, onPick, mark, icon, tone, children }: { on: boolean; onP
       className="mp-row"
       data-on={on || undefined}
       data-tone={tone}
+      title={title}
       onClick={() => {
         if (on) return;
         haptic('select');

@@ -124,6 +124,7 @@ These commands are for Ubuntu. Check the linked installation instructions and in
 - Grok Build uses a neutral gray `#7C7C82`, readable on both ink and light grounds (at least 3.2:1 against the app's dark surfaces and the light tones checked).
 - Mistral Vibe uses the requested orange `#FB510E`.
 - OpenRouter uses the requested lime `#C9FF01`; on a light ground a dark contour keeps the mark legible without changing its hue.
+- Model lists (desktop panel, Settings › Models, phone sheet and the chosen-model button) show the model name first, without provider prefixes such as `OpenCode API /` or `OpenRouter ·`. The mark and group heading identify the provider; long names get a wider desktop list, a two-line row on the phone and the full name in a tooltip/title.
 - OpenCode keeps its existing mark and plain name colour (its name is no longer sand); its animated field is the warm sand `#D9C3A0`.
 - The animated field follows the chosen provider: OpenCode `#D9C3A0`, Antigravity `#6F3B63`, Grok `#7C7C82`, Mistral `#FB510E`, and OpenCode's OpenRouter models `#C9FF01`. Claude Code and Codex keep their fields unchanged.
 - Settings › Usage and the bottom-left account menu list Antigravity, Grok, Mistral Vibe, OpenCode and OpenRouter. They show only data the tool or service really reports (OpenCode Go's limits, tokens Sable received from the agent's turns); anything unavailable reads "Non communiqué".

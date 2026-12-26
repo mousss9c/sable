@@ -97,13 +97,16 @@ it.each(cliAgents)('routes %s model choices, usage and permission requests throu
   await provider.dispose();
 });
 
-it('keeps OpenRouter routes distinct, including duplicate display names', () => {
+it('keeps OpenRouter routes distinct, including duplicate display names, without a provider prefix', () => {
   const ids = ['openrouter/a/model', 'openrouter/b/model', 'openrouter/c/model-free'];
-  const list = acpOptions({ configOptions: [{ id: 'model', options: [{ group: 'openrouter', options: ids.map(value => ({ value, name: 'Model' })) }] }] });
+  const list = acpOptions({ configOptions: [{ id: 'model', options: [{ group: 'openrouter', options: ids.map(value => ({ value, name: 'OpenRouter / Model' })) }] }] });
   const rows = modelsOf(list[0]);
   expect(rows.map(m => [m.group, m.id])).toEqual(ids.map(id => ['OpenRouter', id]));
+  expect(rows.map(m => m.name)).toEqual(['Model · a/model', 'Model · b/model', 'Model · c/model-free']);
   const shown = visibleModels('opencode', [{ id: 'openai/model', name: 'Model' }, ...rows], undefined);
-  expect(shown.filter(m => m.name.includes('OpenRouter')).map(m => m.id)).toEqual(ids);
+  const routers = shown.filter(m => m.id.startsWith('openrouter/'));
+  expect(routers.map(m => m.id)).toEqual(ids);
+  expect(routers.every(m => !m.name.startsWith('OpenRouter'))).toBe(true);
 });
 
 it.each(['opencode', 'mistral'] as const)('never sends through a substitute route for %s', async id => {

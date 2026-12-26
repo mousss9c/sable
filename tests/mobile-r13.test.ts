@@ -202,7 +202,7 @@ describe('the sheets on one edge', () => {
     expect(panelMarks(undefined)).toBe(false);
     expect(panelMarks([])).toBe(false);
     expect(panelMarks([{ provider: 'codex' }])).toBe(true);
-    expect(src('screens/Setup.tsx')).toContain('mark={panelMarks(s.others) ? s.agent : undefined}');
+    expect(src('screens/Setup.tsx')).toContain('mark={s.agent && (panelMarks(s.others) || isOpenRouterModel(s.agent, m)) ? markProviderFor(s.agent, m) : undefined}');
     const css = src('styles/sheets.css');
     // the row's pill: 4 px in the body's 8 (12 from the sheet's edge); the hairline and the speeds the same
     expect(rule(css, '.mp-row')).toContain('margin-inline: 4px;');
