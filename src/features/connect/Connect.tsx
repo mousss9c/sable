@@ -101,7 +101,12 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
 
       {!compact && info?.installed && provider === 'opencode' && (
         <div className="acc-install">
-          <span className="acc-install-label">For OpenRouter, run this in a terminal, choose OpenRouter and connect there. Restart Sable to refresh models. Paid models use credits.</span>
+          <span className="acc-via-head">
+            <ProviderMark provider="openrouter" size={16} />
+            <span className="acc-via-name">OpenRouter</span>
+            <span className="acc-sub">via OpenCode</span>
+          </span>
+          <span className="acc-install-label">Run this in a terminal, choose OpenRouter and connect there. Restart Sable to refresh models. Paid models use credits.</span>
           <div className="acc-cmd well">
             <code>opencode auth login</code>
             <CopyButton text="opencode auth login" label="Copy provider connection command" />

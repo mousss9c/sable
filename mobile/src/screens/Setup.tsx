@@ -6,6 +6,7 @@ import { onKeyboard } from '@m/lib/keyboard';
 import { panelMarks, sheetModelName } from '@m/lib/chat-rules';
 import { Icon, type IconName } from '@m/ui/icons';
 import { PROVIDER_NAME, ProviderMark, ProviderName } from '@m/ui/marks';
+import { isOpenRouterModel, markProviderFor, type MarkProviderId } from '@shared/provider-marks';
 import { Sheet } from '@m/ui/Sheet';
 import { reduced } from '@m/ui/motion';
 import { reel, ROLL_EASE, ROLL_MS } from '@desk/features/composer/reel';
@@ -300,7 +301,7 @@ export function ModelSheet({ open, onClose, s }: { open: boolean; onClose: () =>
               // cook r11 (CLAUDE.md, phone 2.18, the desktop's panel): every model leads with its agent's mark, the names
               // on one edge; the row in use is a flat pill with its check. cook r13: only where agents differ (another
               // agent's models are listed); four rows of one agent's mark said nothing and read as bullets (critic r20 P04b).
-              <PanelRow key={m.id} mark={panelMarks(s.others) ? s.agent : undefined} on={m.id === s.model} onPick={() => s.onModel(m.id)}>
+              <PanelRow key={m.id} mark={s.agent && (panelMarks(s.others) || isOpenRouterModel(s.agent, m)) ? markProviderFor(s.agent, m) : undefined} on={m.id === s.model} onPick={() => s.onModel(m.id)}>
                 {m.id === s.model ? (name ?? m.name) : m.name}
               </PanelRow>
             ))
@@ -331,7 +332,7 @@ export function ModelSheet({ open, onClose, s }: { open: boolean; onClose: () =>
                       s.onOther?.(o.provider, m.id);
                     }}
                   >
-                    <ProviderMark provider={o.provider} size={18} />
+                    <ProviderMark provider={markProviderFor(o.provider, m)} size={18} />
                     <span className="mp-name">{m.name}</span>
                     {s.otherDue === `${o.provider}:${m.id}` && <span className="mp-due">After this turn</span>}
                   </button>
@@ -386,7 +387,7 @@ export function ModeSheet({ open, onClose, s }: { open: boolean; onClose: () => 
 }
 
 /** One choice of a list: 48 px, its mark or icon, its name, the check at its end when it is the one in use. */
-function PanelRow({ on, onPick, mark, icon, tone, children }: { on: boolean; onPick: () => void; mark?: ProviderId; icon?: IconName; tone?: ModeTone; children: ReactNode }) {
+function PanelRow({ on, onPick, mark, icon, tone, children }: { on: boolean; onPick: () => void; mark?: MarkProviderId; icon?: IconName; tone?: ModeTone; children: ReactNode }) {
   return (
     <button
       type="button"

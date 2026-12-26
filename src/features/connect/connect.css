@@ -326,6 +326,21 @@
   color: var(--text-3);
 }
 
+.acc-via-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.acc-via-name {
+  font-size: 13.5px;
+  font-weight: var(--w-medium);
+  letter-spacing: -0.006em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
 .acc-cmd {
   display: flex;
   align-items: center;

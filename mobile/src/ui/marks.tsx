@@ -1,4 +1,5 @@
 import { providerNames } from '@shared/acp-agents';
+import type { MarkProviderId } from '@shared/provider-marks';
 import type { CSSProperties } from 'react';
 import type { ProviderId } from '@shared/protocol';
 
@@ -65,7 +66,7 @@ export function ProviderName({ provider, className }: { provider: ProviderId; cl
   );
 }
 
-export function ProviderMark({ provider, size = 16, className }: { provider: ProviderId; size?: number; className?: string }) {
+export function ProviderMark({ provider, size = 16, className }: { provider: MarkProviderId; size?: number; className?: string }) {
   const common = { width: size, height: size, className: `pmark ${className ?? ''}`, 'data-provider': provider, 'aria-hidden': true } as const;
   if (provider === 'claude')
     return (
@@ -81,13 +82,19 @@ export function ProviderMark({ provider, size = 16, className }: { provider: Pro
     );
   if (provider === 'gemini' || provider === 'antigravity' || provider === 'grok' || provider === 'mistral') {
     const shape = {
-      gemini: 'M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1',
+      gemini: 'M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2',
       antigravity: 'M1 20L10 4H14L23 20H18L12 9L6 20Z',
       grok: 'M20 3L13 14H9L16 3ZM4 21L11 10H15L8 21ZM4 4H11L8 8H4ZM13 20L16 16H20V20Z',
       mistral: 'M2 4H7V8H10V11H14V8H17V4H22V20H17V12H14V16H10V12H7V20H2Z',
     };
     return <svg {...common} viewBox="0 0 24 24" data-provider={provider}><path fill="currentColor" d={shape[provider]} /></svg>;
   }
+  if (provider === 'openrouter')
+    return (
+      <svg {...common} viewBox="0 0 24 24">
+        <path fill="currentColor" d="M2 5h6l4 7-4 7H2l4-7zM22 5h-6l-4 7 4 7h6l-4-7z" />
+      </svg>
+    );
   if (provider === 'opencode')
     return (
       <svg {...common} viewBox="0 0 24 24">

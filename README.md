@@ -117,7 +117,15 @@ These commands are for Ubuntu. Check the linked installation instructions and in
 | [OpenCode v2](https://github.com/anomalyco/opencode) (MIT) | `curl -fsSL https://opencode.ai/v2/install \| bash` | `opencode auth login` | Limited free models, [Go plans](https://opencode.ai/go) or the provider's own rates. |
 | [OpenRouter via OpenCode](https://openrouter.ai/docs/cookbook/coding-agents/opencode-integration) (hosted service) | Use OpenCode above | Choose OpenRouter in `opencode auth login` and enter the key there | [Free models have quotas](https://openrouter.ai/pricing). Paid routes consume credits at model rates, with a fee on credit purchases. |
 
-**OpenRouter** appears as a model group inside OpenCode. Search for `OpenRouter` in the model picker. After connecting, check `opencode auth list`, restart Sable and select a model in the OpenRouter group. Only models exposed by OpenCode are available. This route reuses [OpenCode's provider connections](https://opencode.ai/docs/cli/providers/), tools and approvals. A direct API integration would give Sable control of routing and credit queries but would require its own credentials, tool loop and conversation storage. This build uses OpenCode exclusively.
+**OpenRouter** appears as a model group inside OpenCode, with its own lime mark in Settings, in the model picker and on the phone's model sheet, and as an entry in Settings › Accounts under OpenCode. Search for `OpenRouter` in the model picker. After connecting, check `opencode auth list`, restart Sable and select a model in the OpenRouter group. Only models exposed by OpenCode are available. This route reuses [OpenCode's provider connections](https://opencode.ai/docs/cli/providers/), tools and approvals. A direct API integration would give Sable control of routing and credit queries but would require its own credentials, tool loop and conversation storage. This build uses OpenCode exclusively.
+
+**Marks and colours**
+
+- Gemini uses the requested mauve `#6F3B63`; on the ink ground an ivory contour keeps the mark legible without changing its hue.
+- Grok Build uses a neutral gray `#7C7C82`, readable on both ink and light grounds (at least 3.2:1 against the app's dark surfaces and the light tones checked).
+- Mistral Vibe uses the requested orange `#FB510E`.
+- OpenRouter uses the requested lime `#C9FF01`; on a light ground a dark contour keeps the mark legible without changing its hue.
+- Antigravity and OpenCode keep their existing marks; OpenCode keeps its warm sand labels.
 
 **What to expect**
 

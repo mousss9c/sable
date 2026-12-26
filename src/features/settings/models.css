@@ -39,6 +39,12 @@
   color: var(--text-3);
 }
 
+.mset-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .mset-pick {
   gap: 7px;
   max-width: 240px;

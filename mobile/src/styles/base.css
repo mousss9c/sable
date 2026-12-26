@@ -42,6 +42,12 @@
   --claude: #d97757;
   --mint: oklch(0.84 0.13 160);
   --opencode-name: #d9c3a0;
+  --agent-gemini: #6F3B63;
+  --agent-grok: #7C7C82;
+  --agent-mistral: #FB510E;
+  --agent-openrouter: #C9FF01;
+  --agent-contour-light: #f2f1ee;
+  --agent-contour-dark: #0a0a0b;
   /* a change's lines, as the desktop's diff (src/styles/tokens.css --add-bg …) */
   --add-bg: oklch(0.8 0.15 150 / 0.1);
   --add-bg-strong: oklch(0.8 0.15 150 / 0.2);
@@ -597,6 +603,36 @@ p {
 
 .pmark[data-provider='demo'] {
   color: var(--mint);
+}
+
+.pmark[data-provider='grok'] {
+  color: var(--agent-grok);
+}
+
+/* Deep mauve on ink: an ivory contour keeps the mark's edge clear without changing its hue. */
+.pmark[data-provider='gemini'] {
+  color: var(--agent-gemini);
+  stroke: var(--agent-contour-light);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+/* Orange and lime on a light ground: a dark contour (invisible on the app's ink) keeps them legible. */
+.pmark[data-provider='mistral'],
+.pmark[data-provider='openrouter'] {
+  stroke: var(--agent-contour-dark);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+.pmark[data-provider='mistral'] {
+  color: var(--agent-mistral);
+}
+
+.pmark[data-provider='openrouter'] {
+  color: var(--agent-openrouter);
 }
 
 /* OpenCode's labels wear a warm sand tint; its mark keeps the inherited ink. */

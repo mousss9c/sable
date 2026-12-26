@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { DropdownMenu as RM } from 'radix-ui';
 import type { Effort, ModelInfo, ProviderId } from '@shared/protocol';
 import { defaultLevel } from '@shared/effort';
-import { PROVIDER_NAME, ProviderName } from '@/art/Logo';
+import { PROVIDER_NAME, ProviderMark, ProviderName } from '@/art/Logo';
+import { isOpenRouterModel } from '@shared/provider-marks';
 import { Icon, MODE_ICON } from '@/icons';
 import { aliasTarget, chosenName, currentGeneration, defaultableSpeeds, effortName, findModel, inMenuOrder, modelName, visibilityKey, visibleModels } from '@/lib/models';
 import { setSettings } from '@/state/actions';
@@ -141,7 +142,12 @@ export function Models() {
                   <span className="mset-name truncate">
                     {name}
                     {target && <span className="mset-dim">{target}</span>}
-                    {m.group && <span className="mset-dim">{m.group}</span>}
+                    {m.group && (
+                      <span className="mset-dim mset-group">
+                        {isOpenRouterModel(provider, m) && <ProviderMark provider="openrouter" size={12} />}
+                        {m.group}
+                      </span>
+                    )}
                   </span>
                   <Switch checked={on} onChange={(v) => setShown(m.id, v)} label={`Show ${target ? `${name} (${target})` : name} in the model menu`} />
                 </li>

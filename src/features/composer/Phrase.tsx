@@ -1,6 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { DropdownMenu as RM } from 'radix-ui';
 import { STANDARD_SPEED, type Effort, type ModelInfo, type ProviderId, type SpeedInfo } from '@shared/protocol';
+import { markProviderFor } from '@shared/provider-marks';
 import { defaultLevel } from '@shared/effort';
 import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { Icon } from '@/icons';
@@ -653,7 +654,7 @@ const Phrase = forwardRef<PhraseHandle, Props & { late: boolean }>(function Phra
     const pending = !home && agentDue === k;
     const body = (
       <>
-        <ProviderMark provider={provider} size={14} className="mm-mark" />
+        <ProviderMark provider={markProviderFor(provider, m)} size={14} className="mm-mark" />
         <span className="mm-name truncate">
           <Hits text={n} indices={hit?.indices} />
         </span>
