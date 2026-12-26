@@ -45,7 +45,9 @@ export function About() {
         <p className="about-line">Your coding agents in one place: every session, step and change in one timeline.</p>
       </div>
 
-      <Updates />
+      {platform === 'linux'
+        ? <p className="about-line">To update Sable on Linux, install the newer .deb or replace your AppImage.</p>
+        : <Updates />}
 
       <Card title="Agents">
         {agents.map((id) => {

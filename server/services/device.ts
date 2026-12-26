@@ -1,5 +1,6 @@
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { accessSync, constants, existsSync, readdirSync, statSync } from 'node:fs';
+import { findProgram } from '../util/which';
 import os from 'node:os';
 import path from 'node:path';
 import { deflate } from 'node:zlib';
@@ -68,7 +69,8 @@ export function findSdk(env: NodeJS.ProcessEnv = process.env): string | undefine
     process.platform === 'win32' && env.LOCALAPPDATA ? path.join(env.LOCALAPPDATA, 'Android', 'Sdk') : undefined,
     process.platform === 'darwin' ? path.join(home, 'Library', 'Android', 'sdk') : path.join(home, 'Android', 'Sdk'),
   ];
-  for (const c of candidates) if (c && isDir(c)) return c;
+  if (process.platform === 'linux') candidates.push(path.join(home, 'Android', 'sdk'), '/usr/lib/android-sdk');
+  for (const c of candidates) if (c && (process.platform !== 'linux' || path.isAbsolute(c)) && isDir(c)) return c;
   return undefined;
 }
 
@@ -88,8 +90,15 @@ function isFile(p: string): boolean {
   }
 }
 
+function runnable(p: string): boolean {
+  if (!isFile(p)) return false;
+  if (process.platform !== 'linux') return true;
+  try { accessSync(p, constants.X_OK); return true; } catch { return false; }
+}
+
 /** A program on the PATH, found by looking at files only. */
 function onPath(name: string): string | undefined {
+  if (process.platform === 'linux') return findProgram(name) ?? undefined;
   for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
     if (!dir) continue;
     const p = path.join(dir, name + EXE);
@@ -349,7 +358,7 @@ function registry(): Map<string, Started> {
 function defaultAdb(): string | null {
   const sdk = findSdk();
   const own = sdk ? path.join(sdk, 'platform-tools', `adb${EXE}`) : undefined;
-  return own && isFile(own) ? own : onPath('adb') ?? null;
+  return own && runnable(own) ? own : onPath('adb') ?? null;
 }
 
 function execRun(bin: string): AdbRun {
@@ -407,9 +416,9 @@ export class DeviceService {
   constructor(opts: DeviceServiceOptions = {}) {
     this.sdk = opts.sdk === null ? undefined : opts.sdk ?? findSdk();
     const sdkAdb = this.sdk ? path.join(this.sdk, 'platform-tools', `adb${EXE}`) : undefined;
-    this.adbPath = opts.adb !== undefined ? opts.adb : sdkAdb && isFile(sdkAdb) ? sdkAdb : onPath('adb') ?? null;
+    this.adbPath = opts.adb !== undefined ? opts.adb : sdkAdb && runnable(sdkAdb) ? sdkAdb : onPath('adb') ?? null;
     const sdkEmu = this.sdk ? path.join(this.sdk, 'emulator', `emulator${EXE}`) : undefined;
-    this.emulatorPath = opts.emulator !== undefined ? opts.emulator : sdkEmu && isFile(sdkEmu) ? sdkEmu : null;
+    this.emulatorPath = opts.emulator !== undefined ? opts.emulator : sdkEmu && runnable(sdkEmu) ? sdkEmu : process.platform === 'linux' ? onPath('emulator') ?? null : null;
     this.avdHome = opts.avdHome ?? avdHomeDir();
     this.runAdb = opts.run ?? (this.adbPath ? execRun(this.adbPath) : async () => ({ stdout: Buffer.alloc(0), stderr: '', code: -1, error: 'adb was not found' }));
     this.spawnEmu =

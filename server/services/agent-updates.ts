@@ -87,7 +87,9 @@ export function findNpm(): { node: string; cli: string } | undefined {
   const node = findProgram('node');
   if (!node) return undefined;
   const dir = path.dirname(node);
-  const cli = [path.join(dir, 'node_modules', 'npm', 'bin', 'npm-cli.js'), path.join(dir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js')].find((f) => existsSync(f));
+  const candidates = [path.join(dir, 'node_modules', 'npm', 'bin', 'npm-cli.js'), path.join(dir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js')];
+  if (process.platform === 'linux') candidates.push('/usr/share/nodejs/npm/bin/npm-cli.js');
+  const cli = candidates.find((f) => existsSync(f));
   return cli ? { node, cli } : undefined;
 }
 
@@ -437,11 +439,11 @@ export async function claudeVersionOf(exe: string, ms = 30_000): Promise<string 
 
 /**
  * Claude Code kept current (see the header): only where the app ships its own copy (SABLE_CLAUDE_BIN),
- * for the platform packages npm has (Windows and macOS on x64 and arm64).
+ * for the platform packages npm has (Windows and macOS on x64 and arm64, Ubuntu on x64).
  */
 function registerClaudeUpdates(app: App, opts: { supported: boolean; root: string }): AgentUpdater | undefined {
   const shipped = process.env.SABLE_CLAUDE_BIN;
-  const supported = opts.supported && !!shipped && existsSync(shipped) && ['win32', 'darwin'].includes(process.platform) && ['x64', 'arm64'].includes(process.arch);
+  const supported = opts.supported && !!shipped && existsSync(shipped) && ['win32', 'darwin', 'linux'].includes(process.platform) && ['x64', 'arm64'].includes(process.arch);
   let shippedVersion: Promise<string | undefined> | undefined;
   // npm's latest SDK and the Claude Code it carries, from the last look (what `fetch` installs).
   let sdkFor = new Map<string, string>();

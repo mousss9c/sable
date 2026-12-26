@@ -1,3 +1,4 @@
+import { pathKey as normPath } from '@/lib/path-key';
 import { DEFAULT_ACCOUNT, type AccountCap, type AccountInfo, type Attachment, type FolderGroup, type Project, type BackdropConfig, type BackdropImage, type BrowserAnswer, type Effort, type ProviderId, type QueuedMessage, type SessionMeta, type SessionOptions, type SwitchDue } from '@shared/protocol';
 import { DEFAULT_BACKDROP, normalizeBackdrop } from '@shared/backdrop';
 import { defaultLevel, persistentOffered } from '@shared/effort';
@@ -608,10 +609,9 @@ export const removeProject = (path: string) => bridge.call('project.remove', { p
  */
 export function reorderFolders(paths: string[]) {
   const s = useStore.getState();
-  const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
-  const place = new Map(paths.map((p, i) => [norm(p), i]));
+  const place = new Map(paths.map((p, i) => [normPath(p), i]));
   const rest = paths.length;
-  useStore.setState({ projects: s.projects.map((p) => ({ ...p, order: place.get(norm(p.path)) ?? rest + (p.order ?? 0) })) });
+  useStore.setState({ projects: s.projects.map((p) => ({ ...p, order: place.get(normPath(p.path)) ?? rest + (p.order ?? 0) })) });
   if ((s.settings.folderOrder ?? 'manual') !== 'manual') void setSettings({ folderOrder: 'manual' });
   return bridge.call('project.reorder', { paths }).catch(fail);
 }
@@ -625,8 +625,6 @@ export async function addFolders(paths: string[]): Promise<number> {
 export const pinProject = (path: string, pinned: boolean) => bridge.call('project.pin', { path, pinned }).catch(fail);
 
 // ── projects: folders grouped under one name ──
-
-const normPath = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 
 /**
  * The sidebar's arrangement after a drag or a menu (`project.arrange`): `top` entries in their new
@@ -737,10 +735,9 @@ export function removeFromGroup(path: string, topKeys: string[]) {
  * own name. Shown at once; `projects.updated` confirms it.
  */
 export function renameProject(path: string, name: string) {
-  const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
-  const key = norm(path);
+  const key = normPath(path);
   const wanted = name.replace(/\s+/g, ' ').trim();
-  if (wanted) useStore.setState((s) => ({ projects: s.projects.map((p) => (norm(p.path) === key ? { ...p, name: wanted } : p)) }));
+  if (wanted) useStore.setState((s) => ({ projects: s.projects.map((p) => (normPath(p.path) === key ? { ...p, name: wanted } : p)) }));
   return bridge.call('project.rename', { path, name }).catch(fail);
 }
 

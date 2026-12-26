@@ -1,3 +1,4 @@
+import { pathKey as normKey } from '@/lib/path-key';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { DirEntry } from '@shared/protocol';
@@ -24,9 +25,6 @@ interface Row {
   /** Folder whose children are loading or failed, shown as a quiet line under it. */
   note?: 'loading' | 'error';
 }
-
-const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '');
-const normKey = (p: string) => norm(p).toLowerCase();
 
 const CODE_EXT = /\.(tsx?|jsx?|mjs|cjs|json|css|scss|html?|vue|svelte|py|rs|go|java|kt|swift|c|h|cpp|hpp|cs|rb|php|sh|ps1|ya?ml|toml|sql|lua)$/i;
 
@@ -79,7 +77,7 @@ export function FilesTab({ sessionId, cwd }: { sessionId: string; cwd: string })
     const folders = new Set<string>();
     if (repo?.status?.isRepo) {
       for (const f of repo.status.files) {
-        const p = norm(f.path).toLowerCase();
+        const p = normKey(f.path);
         files.set(p, f.status);
         let i = p.lastIndexOf('/');
         while (i > 0) {
@@ -246,7 +244,7 @@ export function FilesTab({ sessionId, cwd }: { sessionId: string; cwd: string })
             exit={{ opacity: 0, x: 22 }}
             transition={{ type: 'spring', stiffness: 460, damping: 38 }}
           >
-            <FilePreview path={preview} cwd={cwd} status={changes.files.get(relPath(preview, cwd).toLowerCase())} onBack={back} />
+            <FilePreview path={preview} cwd={cwd} status={changes.files.get(normKey(relPath(preview, cwd)))} onBack={back} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -316,8 +314,8 @@ export function FilesTab({ sessionId, cwd }: { sessionId: string; cwd: string })
                         row={r}
                         open={r.entry.dir && isOpen(normKey(r.entry.path))}
                         focused={i === rows.indexOf(navRows[focusIndex])}
-                        status={r.entry.dir ? undefined : changes.files.get(relPath(r.entry.path, cwd).toLowerCase())}
-                        changedInside={r.entry.dir && changes.folders.has(relPath(r.entry.path, cwd).toLowerCase())}
+                        status={r.entry.dir ? undefined : changes.files.get(normKey(relPath(r.entry.path, cwd)))}
+                        changedInside={r.entry.dir && changes.folders.has(normKey(relPath(r.entry.path, cwd)))}
                         query={q}
                         cwd={cwd}
                         onActivate={activate}

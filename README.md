@@ -20,7 +20,7 @@ Sable is a desktop app for working with coding agents. It runs the Claude Code a
 
 **Your phone as a remote.** The Android app pairs with Sable by QR code and shows your chats, their live progress and everything that waits on you. Answer permissions and questions, send or steer messages, start new chats, and get a notification when a turn finishes or needs you. It talks to your computer directly over your home network (or [Tailscale](https://tailscale.com) when you are away); nothing goes through a server of ours.
 
-**Several accounts per agent, and their limits in view.** Add as many Claude Code or Codex accounts as you use and switch between them from the sidebar, which shows how much of each plan window is used. Accounts are listed in the order to use them: the one whose unused week ends soonest first, so the least quota expires unused (or your own order, if you prefer). Set a cap per account ("use this one up to 90%"), and when a turn hits a cap or a plan limit, Sable continues the same conversation on the next account. A big conversation is compacted on the account it leaves first, where that is cheaper, and the switch line says what the move did to its context. Spare quota that would expire unused can run queued work (`/spare`), and a chat stopped at a limit can continue by itself when the window resets. When Claude Code has a limit reset for you, Sable opens Claude Code's own reset dialog in a window of its own (on a Mac, it gives you the command), you confirm there, and Sable reads the limits again; it never touches your sign-in.
+**Several accounts per agent, and their limits in view.** Add as many Claude Code or Codex accounts as you use and switch between them from the sidebar, which shows how much of each plan window is used. Accounts are listed in the order to use them: the one whose unused week ends soonest first, so the least quota expires unused (or your own order, if you prefer). Set a cap per account ("use this one up to 90%"), and when a turn hits a cap or a plan limit, Sable continues the same conversation on the next account. A big conversation is compacted on the account it leaves first, where that is cheaper, and the switch line says what the move did to its context. Spare quota that would expire unused can run queued work (`/spare`), and a chat stopped at a limit can continue by itself when the window resets. When Claude Code has a limit reset for you, Sable opens Claude Code's own reset dialog in a window of its own (on macOS and Linux, it gives you the command), you confirm there, and Sable reads the limits again; it never touches your sign-in.
 
 ![The account switcher with one account's limits](docs/accounts.png)
 
@@ -82,6 +82,26 @@ On a Mac, closing the window keeps Sable in the Dock with your agents still work
 
 Sable keeps its data in `~/.sable`. The uninstaller leaves that folder alone.
 
+### Linux (experimental, Ubuntu x64)
+
+Use the **.deb** on Ubuntu Desktop. Build it below or use the artifacts of a manual **Ubuntu build** workflow run in this fork. Extract the workflow archive first. From the directory containing both packages and `SHA256SUMS`, check the files and install the package. These examples use 0.3.28. Substitute the version you built.
+
+```sh
+sha256sum -c SHA256SUMS
+sudo apt install ./Sable-0.3.28-linux-amd64.deb
+```
+
+Open Sable from Applications or run `sable` as your normal user. The package installs under `/opt/Sable` and includes an AppArmor profile for Electron's sandbox on recent Ubuntu releases. Sable stores chats and settings in `~/.sable`. To update Sable, install the newer package manually. Updating the private copies of the agent tools is a separate setting.
+
+The **AppImage** is an alternative on desktops that support FUSE and allow sandboxed user namespaces. It does not install an AppArmor profile. If Ubuntu blocks it, use the .deb and keep the sandbox enabled.
+
+```sh
+chmod +x Sable-0.3.28-linux-x86_64.AppImage
+./Sable-0.3.28-linux-x86_64.AppImage
+```
+
+Sign in to your agents in a terminal first. The desktop imports your login shell's PATH at startup. Restart Sable after changing it. For Claude Code limit resets, run the command shown for that account in a terminal. For Android devices, use Android Studio's SDK, set `ANDROID_HOME`, or put `adb` and the optional emulator on PATH. The existing Android companion pairs over your LAN or Tailscale.
+
 ### The phone app
 
 1. Download `Sable-Android-<version>.apk` from the same release onto your Android phone and open it. Android asks once to allow installs from that source (the app is not on the Play Store).
@@ -92,7 +112,7 @@ A newer APK installs over the old one and keeps the pairing.
 
 ## Requirements
 
-- Windows 10 or 11, or a recent macOS (experimental).
+- Windows 10 or 11, a recent macOS (experimental), or Ubuntu Desktop x64 (experimental).
 - Claude Code and/or the Codex CLI, installed and signed in (OpenCode is optional). Sable uses their own sign-in and never sees your password or tokens: plan limits are asked of the agents themselves, and usage is counted from their transcripts.
 - For the phone app: Android 7 or newer.
 
@@ -108,6 +128,19 @@ pnpm typecheck            # everything, the tests too
 pnpm desktop:dist         # Windows installer in release/
 pnpm desktop:dist:mac     # on a Mac: disk image and zip for this Mac's chip
 ```
+
+For **Ubuntu x64**, build on an x64 Ubuntu machine. The checks use Python 3, `file`, `dpkg-deb`, `desktop-file-utils` and `squashfs-tools`. They inspect both packages without starting Sable. The Linux tests use simulated launchers and devices. They do not replace a desktop or phone pairing test.
+
+```sh
+pnpm install --frozen-lockfile
+npm ci --prefix mobile --ignore-scripts --no-audit --no-fund
+pnpm typecheck
+pnpm test:linux
+pnpm desktop:dist:linux
+bash scripts/check-linux.sh
+```
+
+The packages and their checksums are in `release-linux/`. The manual [Ubuntu build workflow](.github/workflows/linux.yml) runs these checks and keeps the files as workflow artifacts. It does not publish releases.
 
 The Mac app can only be built on a Mac. The "macOS build" workflow (`.github/workflows/mac.yml`) builds both chips on GitHub's Macs, checks the signature and the bundled agent, starts the app once, and can attach the files to a release.
 

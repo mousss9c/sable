@@ -1,7 +1,39 @@
-import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process';
+import { spawn, ChildProcess, type SpawnOptions } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { trustedPathDirs } from './which';
+
+// On Linux only signal a whole group when we started its leader in a new session.
+// A launcher (e.g. npm's Codex shim) may have started the real program as a child.
+const groups = new WeakSet<ChildProcess>();
+
+export function spawnOwned(file: string, args: string[], options: SpawnOptions): ChildProcess {
+  if (process.platform !== 'linux') return spawn(file, args, options);
+  const child = spawn(file, args, { ...options, detached: true });
+  // A synthetic transport can also have a pid. Never signal a system group for it.
+  if (child instanceof ChildProcess) groups.add(child);
+  return child;
+}
+
+export function signalOwned(child: ChildProcess, signal: NodeJS.Signals) {
+  if (child.exitCode !== null || child.signalCode || !child.pid) return;
+  if (groups.has(child) && child.pid > 1) {
+    try { return process.kill(-child.pid, signal); } catch { /* try just the leader */ }
+  }
+  return child.kill(signal);
+}
+
+/** Detached launchers report a missing handler through an asynchronous error event. */
+export function openDetached(file: string, args: string[], verbatim = false): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: verbatim });
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
 
 const resolved = new Map<string, string | null>();
 
@@ -46,7 +78,7 @@ export function cliCommand(cmd: string, args: string[], env?: NodeJS.ProcessEnv)
 /** `spawn` for a CLI by name (see `cliCommand`). */
 export function spawnCli(cmd: string, args: string[], opts: SpawnOptions = {}): ChildProcess {
   const c = cliCommand(cmd, args, opts.env);
-  return spawn(c.file, c.args, { windowsHide: true, ...opts, shell: c.shell });
+  return spawnOwned(c.file, c.args, { windowsHide: true, ...opts, shell: c.shell });
 }
 
 export interface CliResult {
@@ -118,7 +150,7 @@ export function killTree(child: ChildProcess | undefined) {
     }
   } else {
     try {
-      child.kill('SIGTERM');
+      signalOwned(child, 'SIGTERM');
     } catch {
       /* gone */
     }
@@ -148,5 +180,5 @@ export async function retireReader(child: ChildProcess) {
   if (process.platform === 'win32' && child.exitCode === null && !child.signalCode) {
     await new Promise<void>(resolve => setTimeout(resolve, 500).unref());
   }
-  if (child.exitCode === null && !child.signalCode) child.kill('SIGKILL');
+  if (child.exitCode === null && !child.signalCode) signalOwned(child, 'SIGKILL');
 }

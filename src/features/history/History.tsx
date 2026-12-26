@@ -1,3 +1,4 @@
+import { pathKey } from '@/lib/path-key';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { DEFAULT_ACCOUNT, type HistoryEntry, type ProviderId } from '@shared/protocol';
 import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
@@ -38,7 +39,6 @@ export function openImport() {
 }
 
 const ORDER: ProviderId[] = ['claude', 'codex', 'opencode', 'demo'];
-const pathKey = (p?: string) => (p ?? '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 
 /** Listings are cached for the app's lifetime so switching back is instant; a refresh runs behind. */
 const cache = new Map<string, HistoryEntry[]>();

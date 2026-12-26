@@ -1,14 +1,16 @@
+import { displayPath, pathKey } from './path-key';
+
 /** Small formatting helpers shared across the UI. */
 
 export function baseName(p?: string | null): string {
   if (!p) return '';
-  const parts = p.replace(/\\/g, '/').replace(/\/+$/, '').split('/');
+  const parts = displayPath(p).split('/');
   return parts[parts.length - 1] || p;
 }
 
 export function dirName(p?: string | null): string {
   if (!p) return '';
-  const norm = p.replace(/\\/g, '/').replace(/\/+$/, '');
+  const norm = displayPath(p);
   const i = norm.lastIndexOf('/');
   if (i < 0) return '';
   return i === 0 ? '/' : norm.slice(0, i);
@@ -16,16 +18,15 @@ export function dirName(p?: string | null): string {
 
 /** Path relative to a root when inside it, otherwise the path with the home folder shortened to "~". */
 export function relPath(p: string, root?: string | null, home?: string | null): string {
-  const norm = (s: string) => s.replace(/\\/g, '/').replace(/\/+$/, '');
-  const n = norm(p);
+  const n = displayPath(p);
   if (root) {
-    const r = norm(root);
-    if (n.toLowerCase() === r.toLowerCase()) return '.';
-    if (n.toLowerCase().startsWith(r.toLowerCase() + '/')) return n.slice(r.length + 1);
+    const r = displayPath(root);
+    if (pathKey(n) === pathKey(r)) return '.';
+    if (pathKey(n).startsWith(pathKey(r) + '/')) return n.slice(r.length + 1);
   }
   if (home) {
-    const h = norm(home);
-    if (n.toLowerCase().startsWith(h.toLowerCase() + '/')) return '~/' + n.slice(h.length + 1);
+    const h = displayPath(home);
+    if (pathKey(n).startsWith(pathKey(h) + '/')) return '~/' + n.slice(h.length + 1);
   }
   return n;
 }

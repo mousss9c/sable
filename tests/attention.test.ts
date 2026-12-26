@@ -305,11 +305,14 @@ describe('the taskbar (electron/attention.ts)', () => {
     expect(dock.cancelled).toBe(1);
   });
 
-  it('Linux and the rest: nothing', () => {
-    const t = new TaskbarAttention({ platform: 'linux', image: () => 'i' });
+  it('Linux: the launcher badge and a single request for attention until focus', () => {
     const { w, calls } = fakeWindow();
+    const t = new TaskbarAttention({ platform: 'linux', image: () => null, badgeCount: n => calls.push(['badge', n]) });
     t.set(w, { count: 3, flash: true });
-    expect(calls).toEqual([]);
+    t.set(w, { count: 3, flash: true });
+    t.stop(w);
+    t.set(w, { count: 0, flash: false });
+    expect(calls).toEqual([['badge', 3], ['flash', true], ['flash', false], ['badge', 0]]);
   });
 
   it('the page s message is read narrowly', () => {

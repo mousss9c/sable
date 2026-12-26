@@ -226,8 +226,8 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   const bridge = attachBridge(server, { host: canonical });
   custom = customOf(bridge.app);
   registerUpdates(bridge.app, opts.updates);
-  // The agents' CLIs: installed only by the desktop app that updates itself (services/agent-updates.ts).
-  registerAgentUpdates(bridge.app, { supported: !!opts.updates && (process.platform === 'win32' || process.platform === 'darwin') });
+  // The agents' CLIs: private copies in packaged builds, independent of OS package updates (services/agent-updates.ts).
+  registerAgentUpdates(bridge.app, { supported: !!opts.updates && (process.platform === 'win32' || process.platform === 'darwin' || (process.platform === 'linux' && process.arch === 'x64')) });
   setThumbHost(bridge.app, opts.thumbs);
   setDiskHost(bridge.app, opts.disk);
   bootMark('server:bridge');

@@ -1,0 +1,5 @@
+#!/bin/sh
+# electron-builder's default AppRun can disable sandboxing on restricted hosts.
+# Keep Electron's sandbox. Ubuntu users who need an AppArmor profile should install the deb.
+set -eu
+exec "${APPDIR:-$(dirname "$0")}/sable" "$@"

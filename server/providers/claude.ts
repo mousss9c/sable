@@ -5,8 +5,9 @@ import { createReadStream, existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { folderKey } from '../util/folder-key';
 import { isDeepStrictEqual } from 'node:util';
-import { spawn, type ChildProcess } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import {
   query as sdkQuery,
   type Options,
@@ -54,7 +55,7 @@ import { lostLine, type BackgroundLimit, type LossTrigger, type LostWhy, type Me
 import type { TitlePrompt } from '../core/titles';
 import { dropRemote, holdRemote, idleSince, type RemoteHolder } from '../core/remote-keep';
 import { claudeForkPoint, cutAt } from '../core/fork';
-import { killTree, retireReader, runCli, spawnCli } from '../util/proc';
+import { openDetached, killTree, retireReader, runCli, spawnCli } from '../util/proc';
 import { agentLimitOf, appPictures, backgroundTaskOf, baseName, describeTool, flattenContent, mapResult, mergeWorkflow, normalizeTodos, peekPartialInput, plainWords, previewDiff, taskKindOf, wakeOf, workflowStart, type TaskKind } from './claude-tools';
 import type { Provider, ProviderContext, ProviderSession, SendOptions, WarmChoice } from './types';
 import { limitsAfterTurn } from '../core/limit-refresh';
@@ -204,11 +205,7 @@ type AuthQuery = Query & {
 /** Opens a link in the default browser (no shell: the link's & and = stay as they are). */
 function openInBrowser(url: string) {
   const [cmd, args] = process.platform === 'win32' ? ['rundll32.exe', ['url.dll,FileProtocolHandler', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
-  try {
-    spawn(cmd, args as string[], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-  } catch {
-    /* the link is in Sable too */
-  }
+  void openDetached(cmd, args as string[]).catch(() => { /* the link is in Sable too */ });
 }
 
 function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
@@ -343,7 +340,7 @@ export class ClaudeProvider implements Provider {
    */
   limitResetCommand() {
     const bin = claudeBinary() ?? 'claude';
-    return { bin, args: ['/limit-reset'], env: this.env(), line: resetLine(bin, this.configDir) };
+    return { bin, args: ['/limit-reset'], env: this.env(), line: resetLine(bin, this.configDir ?? (process.platform === 'linux' ? OWN_CONFIG_DIR : undefined)) };
   }
 
   /** A process of this account runs (a chat's or the warm one): it keeps its binary and its model list until it starts again. */
@@ -1633,7 +1630,7 @@ export function titleOptions(prompt: TitlePrompt, env: NodeJS.ProcessEnv, abortC
 function warmKey(c: { cwd: string; model?: string; mode?: string; effort?: Effort; options?: SessionOptions; ultracode?: boolean; custom?: boolean; disk?: boolean }, concise: boolean, widgets = true, profile = '', reply = '') {
   const o = c.options ?? {};
   // A process warmed for an ordinary chat never serves the Customize chat (its prompt carries the brief).
-  return JSON.stringify([path.resolve(c.cwd).toLowerCase(), c.model && c.model !== 'default' ? c.model : '', c.mode || 'default', sdkEffort(c.effort) ?? '', o.browser ?? null, !!c.ultracode, concise, widgets, o.browserTab !== false, deviceEnabled(c), profile, !!c.custom, reply, !!c.disk]);
+  return JSON.stringify([folderKey(c.cwd), c.model && c.model !== 'default' ? c.model : '', c.mode || 'default', sdkEffort(c.effort) ?? '', o.browser ?? null, !!c.ultracode, concise, widgets, o.browserTab !== false, deviceEnabled(c), profile, !!c.custom, reply, !!c.disk]);
 }
 
 /** Control requests the SDK does not wrap (remote_control, mcp_call): the CLI answers them on stdio. */

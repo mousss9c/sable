@@ -4,6 +4,7 @@ import { statSync } from 'node:fs';
 import path from 'node:path';
 import type { BridgeEvent } from '../../shared/protocol';
 import type { App } from '../app';
+import { linuxShell } from '../util/login-env';
 import { killTree } from '../util/proc';
 
 export const MAX_RUNS = 6;
@@ -100,6 +101,7 @@ function flushSweep() {
 }
 
 function killRun(run: Run) {
+  if (run.killed || !run.child.pid) return;
   run.killed = true;
   if (process.platform === 'win32') killTree(run.child);
   else {
@@ -154,6 +156,9 @@ export function shellFor(command: string): { cmd: string; args: string[]; env?: 
       env: { SABLE_COMMAND: command },
     };
   }
+  // The launcher already imported the login PATH. A second login from the checkout can
+  // reset it (notably nvm on Ubuntu), or change the working directory in a profile.
+  if (process.platform === 'linux') return { cmd: linuxShell(process.env.SHELL), args: ['-c', command] };
   const sh = process.env.SHELL;
   if (sh && sh.startsWith('/')) return { cmd: sh, args: ['-lc', command] };
   return { cmd: '/bin/sh', args: ['-c', command] };

@@ -5,6 +5,7 @@
  * leads elsewhere inside the folder), the read from the handle that was checked. A preview's token
  * is for the folder that was there when it was shared.
  */
+import { EventEmitter } from 'node:events';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -15,7 +16,9 @@ vi.mock('node:child_process', async (orig) => ({
   ...(await orig<typeof import('node:child_process')>()),
   spawn: (cmd: string, args: string[]) => {
     spawned.push({ cmd, args });
-    return { unref: () => {} };
+    const child = Object.assign(new EventEmitter(), { unref: () => {} });
+    queueMicrotask(() => child.emit('spawn'));
+    return child;
   },
 }));
 const { FileShare, chatTarget, openChatTarget, plainInside, readChatFile, resolveFiles } = await import('../server/services/files');

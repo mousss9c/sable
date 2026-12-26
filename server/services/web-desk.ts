@@ -298,7 +298,7 @@ export function remoteCaps(settings?: Pick<AppSettings, 'webSteerDanger'>): Remo
 /** A folder as the browser knows it: an id the bridge maps back, and its last segment for a label. */
 export function deskFolder(real: string): { path: string; name: string } {
   const name = path.basename(real.replace(/[\\/]+$/, '')) || 'Folder';
-  const id = createHash('sha256').update('sable-web-folder\0' + real.toLowerCase()).digest('hex').slice(0, 12);
+  const id = createHash('sha256').update('sable-web-folder\0' + (process.platform === 'linux' ? real : real.toLowerCase())).digest('hex').slice(0, 12);
   return { path: `web:${id}/${name}`, name };
 }
 

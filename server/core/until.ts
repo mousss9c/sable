@@ -6,9 +6,9 @@
  * with no account to move to), or the user stops it. Messages the user sends always go first: the
  * check waits for the turn they start. A loop lives as long as Sable runs (it says so after a restart).
  */
-import { spawn, type ChildProcess } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import type { NoticeItem, UntilCheck, UntilEnd, UntilMark, UntilState } from '../../shared/protocol';
-import { killTree } from '../util/proc';
+import { spawnOwned, killTree } from '../util/proc';
 import type { SessionRuntime } from './runtime';
 
 export const UNTIL_ROUNDS = 5;
@@ -222,7 +222,7 @@ export function runCheck(command: string, cwd: string, signal: AbortSignal, time
       }
     };
     try {
-      child = spawn(command, {
+      child = spawnOwned(command, [], {
         cwd,
         shell: true,
         windowsHide: true,

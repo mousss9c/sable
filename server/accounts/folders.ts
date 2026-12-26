@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
+import { folderKey as norm } from '../util/folder-key';
 import type { AccountCap, AccountFolder, AuthState, ProviderId, RateLimit } from '../../shared/protocol';
 import { capPercent, capReached, isSessionWindow, windowForModel } from '../core/limit-policy';
 import { USE_FIRST_SESSION_CEILING, useFirst } from '../../shared/use-first';
@@ -17,8 +18,6 @@ const MARKERS: Partial<Record<ProviderId, string[]>> = {
 };
 
 const PREFIX: Partial<Record<ProviderId, string>> = { claude: 'claude', codex: 'codex' };
-
-const norm = (p: string) => path.resolve(p).replace(/[\\/]+$/, '').toLowerCase();
 
 function listDirs(dir: string): string[] {
   try {

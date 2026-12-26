@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { openDetached } from '../util/proc';
 import { randomBytes } from 'node:crypto';
 import { realpathSync, statSync } from 'node:fs';
 import { lstat, realpath, stat } from 'node:fs/promises';
@@ -457,7 +457,7 @@ export async function openFile(file: string, reveal: boolean): Promise<void> {
       : process.platform === 'darwin'
         ? ['open', reveal ? ['-R', abs] : [abs]]
         : ['xdg-open', [reveal ? path.dirname(abs) : abs]];
-  spawn(cmd, args as string[], { detached: true, stdio: 'ignore', windowsVerbatimArguments: process.platform === 'win32' && reveal }).unref();
+  await openDetached(cmd, args as string[], process.platform === 'win32' && reveal);
 }
 
 export function registerFiles(app: App) {

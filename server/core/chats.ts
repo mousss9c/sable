@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
+import { folderKey } from '../util/folder-key';
 
 /**
  * Chats without a folder: each one gets a fresh folder of its own under one chats folder, so the
@@ -52,8 +53,8 @@ export function makeChatFolder(root: string, text: string | undefined, now = new
 
 /** Removes a chat's folder when the chat is deleted, only when it is directly under `root` and empty. */
 export function removeEmptyChatFolder(root: string, dir: string): boolean {
-  const parent = path.resolve(path.dirname(path.resolve(dir))).toLowerCase();
-  if (parent !== path.resolve(root).toLowerCase()) return false;
+  const parent = folderKey(path.dirname(path.resolve(dir)));
+  if (parent !== folderKey(root)) return false;
   try {
     if (readdirSync(dir).length) return false;
     rmdirSync(dir);

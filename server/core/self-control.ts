@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { folderKey as norm } from '../util/folder-key';
 import {
   DEFAULT_ACCOUNT,
   PHONE_METHODS,
@@ -196,7 +197,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const quote = (t: string) => `"${oneLine(t, 60)}"`;
 /** A chat's or project's name as the person reads it (a card, a step's line, a notice): in typographic quotes. */
 const named = (t: string) => `“${oneLine(t, 60)}”`;
-const norm = (p: string) => path.resolve(p).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const strs = (v: unknown, max = MAX_LIST): string[] | string => {
   const list = Array.isArray(v) ? v : typeof v === 'string' && v.trim() ? [v] : [];

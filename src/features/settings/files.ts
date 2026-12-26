@@ -1,3 +1,4 @@
+import { pathKey as same } from '@/lib/path-key';
 /**
  * The agents' settings and instruction files as Settings lists them: one entry per file. In a chat
  * whose folder is the home folder the user's file and the project's file are the same file (the
@@ -7,9 +8,6 @@ interface ScopedFile {
   path: string;
   scope: string;
 }
-
-/** One spelling per file: slashes one way, no trailing one, case aside (Windows paths). */
-const same = (path: string) => path.split('\\').join('/').replace(/\/+$/, '').toLowerCase();
 
 export function oneOfEach<T extends ScopedFile>(files: T[]): T[] {
   const seen = new Set<string>();

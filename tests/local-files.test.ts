@@ -4,6 +4,7 @@
  * and the Browser tab refused the download): links to files, which addresses are pages, programs
  * that are never run, and where a download is saved.
  */
+import { EventEmitter } from 'node:events';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -19,7 +20,9 @@ vi.mock('node:child_process', async (orig) => ({
   ...(await orig<typeof import('node:child_process')>()),
   spawn: (cmd: string, args: string[]) => {
     spawned.push({ cmd, args });
-    return { unref: () => {} };
+    const child = Object.assign(new EventEmitter(), { unref: () => {} });
+    queueMicrotask(() => child.emit('spawn'));
+    return child;
   },
 }));
 const { FileShare, openFile, realInside, resolveFiles } = await import('../server/services/files');

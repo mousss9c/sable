@@ -14,10 +14,11 @@
  * Nothing runs at rest: the busy check runs when a session starts or sends its first message,
  * the dry merge when the lane is looked at, and every git call has a timeout.
  */
-import { spawn } from 'node:child_process';
+import { openDetached } from '../util/proc';
 import { createHash, randomBytes } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { folderKey } from '../util/folder-key';
 import type { FileDiff, LaneForecast, LaneLandResult, SessionLane, ToolItem } from '../../shared/protocol';
 import { repoRoot } from '../services/git';
 import { checkoutChanges, createLane, forecastLane, landLane, laneDiff, laneProblem, laneSlug, removeLane, renameLane } from '../services/git-lanes';
@@ -67,7 +68,7 @@ function canonical(dir: string) {
 
 function bucket(root: string) {
   const name = path.basename(root).replace(/[^\w.-]+/g, '').slice(0, 16) || 'repo';
-  const hash = createHash('sha1').update(path.resolve(root).toLowerCase()).digest('hex').slice(0, 6);
+  const hash = createHash('sha1').update(folderKey(root)).digest('hex').slice(0, 6);
   return name + '-' + hash;
 }
 
@@ -135,7 +136,7 @@ async function openFolder(dir: string): Promise<void> {
     return;
   }
   const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
-  spawn(cmd, [dir], { detached: true, stdio: 'ignore' }).unref();
+  await openDetached(cmd, [dir]);
 }
 
 export class Lanes {

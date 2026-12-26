@@ -1,3 +1,4 @@
+import { pathKey } from '@/lib/path-key';
 import type { Attachment } from '@shared/protocol';
 import { baseName, formatBytes, langFromPath } from '@/lib/format';
 
@@ -89,7 +90,7 @@ export interface ReadResult {
 }
 
 /** What makes two attachments the same file: its path when known, else its name and size. */
-export const sameFileKey = (a: { name: string; size?: number; path?: string }) => (a.path ? `p:${a.path.toLowerCase()}` : `n:${a.name}:${a.size ?? -1}`);
+export const sameFileKey = (a: { name: string; size?: number; path?: string }) => (a.path ? `p:${pathKey(a.path)}` : `n:${a.name}:${a.size ?? -1}`);
 
 /**
  * Classifies files: images (when the provider takes them), small text files, or a calm refusal.

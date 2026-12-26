@@ -140,6 +140,7 @@ export interface AttentionDeps {
   /** The overlay for a count (Windows); called only when the count changes. */
   image: (count: number) => unknown;
   dock?: Dock;
+  badgeCount?: (count: number) => void;
 }
 
 /** What the page asked for: the number of chats waiting, and whether this change should flash once. */
@@ -169,12 +170,13 @@ export class TaskbarAttention {
       this.count = next.count;
       const label = next.count === 1 ? '1 chat waiting on you' : `${next.count} chats waiting on you`;
       if (platform === 'win32') w.setOverlayIcon(next.count ? this.deps.image(next.count) : null, next.count ? label : '');
+      else if (platform === 'linux') this.deps.badgeCount?.(next.count);
       else if (platform === 'darwin') dock?.setBadge(next.count ? badgeText(next.count) : '');
     }
     if (!next.count) this.stop(w);
     else if (next.flash && !w.isFocused() && !this.flashing) {
       this.flashing = true;
-      if (platform === 'win32') w.flashFrame(true);
+      if (platform === 'win32' || platform === 'linux') w.flashFrame(true);
       else if (platform === 'darwin' && dock) this.bounceId = dock.bounce('informational');
     }
   }
@@ -183,7 +185,7 @@ export class TaskbarAttention {
   stop(w: AttentionWindow | undefined) {
     if (!this.flashing) return;
     this.flashing = false;
-    if (this.deps.platform === 'win32' && w && !w.isDestroyed()) w.flashFrame(false);
+    if ((this.deps.platform === 'win32' || this.deps.platform === 'linux') && w && !w.isDestroyed()) w.flashFrame(false);
     if (this.bounceId !== undefined) this.deps.dock?.cancelBounce(this.bounceId);
     this.bounceId = undefined;
   }

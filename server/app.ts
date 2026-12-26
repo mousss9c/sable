@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { folderKey } from './util/folder-key';
 import {
   DEFAULT_ACCOUNT,
   agentOrigin,
@@ -1979,7 +1980,7 @@ export class App {
     if (!cwd || this.pinned.get(rt.id) === cwd) return;
     this.pinned.set(rt.id, cwd);
     const lane = rt.meta.lane;
-    const fresh = !!lane && path.resolve(lane.path).toLowerCase() === path.resolve(cwd).toLowerCase();
+    const fresh = !!lane && folderKey(lane.path) === folderKey(cwd);
     this.pinning = this.pinning.then(() => pinFolder(cwd, fresh)).catch(() => {});
   }
 
@@ -7027,8 +7028,8 @@ export class App {
   }
 
   private findProject(dir: string): Project | undefined {
-    const key = path.resolve(dir).toLowerCase();
-    return this.store.state.projects.find((x) => path.resolve(x.path).toLowerCase() === key);
+    const key = folderKey(dir);
+    return this.store.state.projects.find((x) => folderKey(x.path) === key);
   }
 
   /** A folder opened or used: known from now on, back in the sidebar if it was removed, a new one on top of the manual order. */
@@ -7066,25 +7067,25 @@ export class App {
    */
   private seedFolderOrder() {
     const projects = this.store.state.projects;
-    const seen = new Set(projects.map((p) => path.resolve(p.path).toLowerCase()));
+    const seen = new Set(projects.map((p) => folderKey(p.path)));
     // Folders known only through their sessions become projects, so they can be ordered and removed
     // (a chat's own folder is not one: chats sit together in the chats group).
     for (const s of this.store.state.sessions) {
       if (s.chat) continue;
       // A chat in a lane belongs to the folder it came from, never to the lane.
       const key = path.resolve(s.lane?.folder ?? s.cwd);
-      if (seen.has(key.toLowerCase())) continue;
-      seen.add(key.toLowerCase());
+      if (seen.has(folderKey(key))) continue;
+      seen.add(folderKey(key));
       projects.push({ path: key, name: path.basename(key) || key, lastOpened: 0 });
     }
     if (projects.every((p) => typeof p.order === 'number')) return;
     const last = new Map<string, number>();
     for (const s of this.store.state.sessions) {
       if (s.archived) continue;
-      const k = path.resolve(s.lane?.folder ?? s.cwd).toLowerCase();
+      const k = folderKey(s.lane?.folder ?? s.cwd);
       last.set(k, Math.max(last.get(k) ?? 0, s.updatedAt));
     }
-    const activity = (p: Project) => Math.max(p.lastOpened, last.get(path.resolve(p.path).toLowerCase()) ?? 0);
+    const activity = (p: Project) => Math.max(p.lastOpened, last.get(folderKey(p.path)) ?? 0);
     const ordered = projects.filter((p) => typeof p.order === 'number').sort((a, b) => a.order! - b.order!);
     const fresh = projects.filter((p) => typeof p.order !== 'number').sort((a, b) => (a.pinned !== b.pinned ? (a.pinned ? -1 : 1) : activity(b) - activity(a)));
     [...ordered, ...fresh].forEach((p, i) => (p.order = i));
@@ -7611,8 +7612,8 @@ export class App {
     });
     // A folder with sessions is hidden with them (nothing is deleted); one without any is forgotten.
     this.register('project.remove', ({ path: dir }) => {
-      const key = path.resolve(dir).toLowerCase();
-      const used = [...this.sessions.values()].some((r) => path.resolve(r.meta.cwd).toLowerCase() === key);
+      const key = folderKey(dir);
+      const used = [...this.sessions.values()].some((r) => folderKey(r.meta.cwd) === key);
       const p = this.findProject(dir);
       if (used) {
         if (p) p.hidden = true;
@@ -8662,7 +8663,7 @@ function subAgentMode(agent: ProviderId, parentMode: string): string {
 /** A name as given in a field: one line, no runs of spaces, at most 120 characters. */
 const cleanName = (name: unknown) => (typeof name === 'string' ? name.replace(/\s+/g, ' ').trim().slice(0, 120) : '');
 
-const sameDir = (a: string, b: string) => path.resolve(a).replace(/[\\/]+$/, '').toLowerCase() === path.resolve(b).replace(/[\\/]+$/, '').toLowerCase();
+const sameDir = (a: string, b: string) => folderKey(a) === folderKey(b);
 
 /** The longest handover a switch of agent sends ahead of the next message (about a thousand tokens). */
 const SWITCH_HANDOVER_CHARS = 4500;
@@ -8694,7 +8695,7 @@ const EFFORT_WAIT_MS = 6_000;
 
 /** Cached capabilities are per agent, account and folder (plan models, project skills and MCP servers differ). */
 function capsCacheKey(provider: ProviderId, accountId: string, cwd?: string) {
-  return `caps:${provider}:${accountId}:${cwd ? path.resolve(cwd).toLowerCase() : ''}`;
+  return `caps:${provider}:${accountId}:${cwd ? folderKey(cwd) : ''}`;
 }
 
 /** How long a look at an account's sign-in waits for its CLI before the row reads as not signed in (`AuthState.unknown`). */

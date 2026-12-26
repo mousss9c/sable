@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { writeDurableSync } from '../server/util/durable';
 import nodeModule from 'node:module';
 import path from 'node:path';
+import { linuxOnMains } from './linux-power';
 import { closeForQuit } from './quit';
 import { startServer, type RunningServer } from '../server/serve';
 import { cancelSignInRequest, installSignIn, signInHeld } from './sign-in';
@@ -48,6 +49,7 @@ bootMark('main:body');
  */
 
 const isMac = process.platform === 'darwin';
+const isLinux = process.platform === 'linux';
 const isWin = process.platform === 'win32';
 
 /** Preferred port: a stable origin keeps the page's local storage and zoom between runs (`SABLE_PORT` for a test app, port.ts). */
@@ -183,7 +185,7 @@ function saveWindowState(w: BrowserWindow) {
 function openOutside(target: string) {
   try {
     const u = new URL(target);
-    if (u.protocol === 'http:' || u.protocol === 'https:') void shell.openExternal(u.href);
+    if (u.protocol === 'http:' || u.protocol === 'https:') void shell.openExternal(u.href).catch(() => {});
   } catch {
     /* not a URL: ignore */
   }
@@ -266,7 +268,12 @@ function badgeImage(count: number) {
   return nativeImage.createFromBitmap(badgePixels(count, size), { width: size, height: size });
 }
 
-const taskbar = new TaskbarAttention({ platform: process.platform, image: badgeImage, dock: isMac ? app.dock : undefined });
+const taskbar = new TaskbarAttention({
+  platform: process.platform,
+  image: badgeImage,
+  dock: isMac ? app.dock : undefined,
+  badgeCount: count => screenshotFile ? note('setBadgeCount', { count }) : app.setBadgeCount(count),
+});
 
 /** The window as the taskbar sees it; in a verification run every call is recorded and nothing flashes. */
 function attentionWindow(w: BrowserWindow | undefined): AttentionWindow | undefined {
@@ -1119,6 +1126,8 @@ function createWindow(url: string) {
     // The compile cache main.cjs turned on (it holds the compiled bundle): written out once, now.
     setTimeout(() => flushCompileCache(), 3000);
     if (screenshotFile) {
+      // Wayland controls placement. Never map a verification window on Linux.
+      if (isLinux) return;
       // Shown (so it paints) but off-screen and out of the taskbar; the bounds are set again in case
       // the system moved the window back onto a display when it was created.
       w.setBounds({ x: OFF_SCREEN, y: OFF_SCREEN, width: state.width, height: state.height });
@@ -1216,7 +1225,7 @@ async function captureWindow(w: BrowserWindow, file: string) {
 
 let quitting = false;
 /**
- * Keep awake (server/core/awake.ts). While an agent works anywhere, Windows does not suspend (an
+ * Keep awake (server/core/awake.ts). While an agent works anywhere, the computer does not suspend (an
  * overnight run would stop halfway); released a minute after the last work ends. With a phone
  * paired, the computer also stays up while on mains power, so the phone can reach it; never on
  * battery for that. The screen may still turn off either way.
@@ -1225,8 +1234,9 @@ function keepAwake(s: RunningServer) {
   let block: number | undefined;
   let work = false;
   let phone = false;
+  let mains = false;
   const apply = () => {
-    const want = work || (phone && !powerMonitor.isOnBatteryPower());
+    const want = work || (phone && (isLinux ? mains : !powerMonitor.isOnBatteryPower()));
     if (want && block === undefined) block = powerSaveBlocker.start('prevent-app-suspension');
     else if (!want && block !== undefined) {
       if (powerSaveBlocker.isStarted(block)) powerSaveBlocker.stop(block);
@@ -1236,11 +1246,32 @@ function keepAwake(s: RunningServer) {
   s.watchBusy((busy) => ((work = busy), apply()));
   // The phone's part a few seconds in: reading its state lists the network adapters, which is not
   // worth doing while the window loads (a phone waits for the computer to stay up, not for this).
+  let poll: NodeJS.Timeout | undefined;
+  const refresh = async () => {
+    mains = await linuxOnMains();
+    if (!quitting && phone) apply();
+  };
   setTimeout(() => {
-    if (!quitting) s.watchPhone((on) => ((phone = on), apply()));
+    if (quitting) return;
+    s.watchPhone((on) => {
+      phone = on;
+      if (isLinux) {
+        clearInterval(poll);
+        mains = false;
+        if (on) {
+          void refresh();
+          poll = setInterval(refresh, 30_000);
+          poll.unref();
+        }
+      }
+      apply();
+    });
   }, PHONE_AWAKE_DELAY_MS);
-  powerMonitor.on('on-ac', apply);
-  powerMonitor.on('on-battery', apply);
+  if (isLinux) app.once('before-quit', () => clearInterval(poll));
+  else {
+    powerMonitor.on('on-ac', apply);
+    powerMonitor.on('on-battery', apply);
+  }
 }
 const PHONE_AWAKE_DELAY_MS = 4000;
 
@@ -1354,7 +1385,7 @@ if (!app.requestSingleInstanceLock()) {
         if (electronReady) openWindow(url);
       },
     });
-  // Started from Finder or the Dock, a Mac app has launchd's bare PATH: the person's login shell is
+  // A desktop launcher may have a much shorter PATH than a terminal. The login shell is
   // asked for theirs (so `codex`, `git` and `node` are found as in a terminal) before the bridge
   // starts any of them. Windows starts at once, as before.
   const starting = isWin ? serve() : fixPathFromLoginShell().catch(() => undefined).then(serve);

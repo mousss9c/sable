@@ -1,0 +1,42 @@
+name: Ubuntu build
+
+# Manual builds only. The packages stay in this workflow's artifacts.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 10
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install inspection tools on the runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends desktop-file-utils squashfs-tools
+      - run: pnpm install --frozen-lockfile
+      - run: npm ci --prefix mobile --ignore-scripts --no-audit --no-fund
+      - run: pnpm typecheck
+      - run: pnpm test:linux
+      - run: pnpm desktop:dist:linux
+      - run: bash scripts/check-linux.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Sable-Ubuntu-x64
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            release-linux/*.deb
+            release-linux/*.AppImage
+            release-linux/SHA256SUMS

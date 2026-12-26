@@ -1,3 +1,4 @@
+import { pathKey, setPathPlatform } from '@/lib/path-key';
 import { create } from 'zustand';
 import type {
   UpdateState,
@@ -517,7 +518,6 @@ function restoreRows(sessionId: string) {
   });
 }
 
-
 type HeldChange = Extract<BridgeEvent, { type: 'item.delta' | 'item.patch' }>;
 type PageRead = { promise: Promise<void>; wake?: () => void; patches: Map<string, HeldChange[]>; removed: Map<string, number> };
 const pages = new Map<string, PageRead>();
@@ -972,6 +972,7 @@ async function hello() {
   bootMark('hello-sent');
   const app = await bridge.call('app.hello', {});
   bootMark('hello');
+  setPathPlatform(app.platform);
   snapshotThreshold = app.snapshotThreshold;
   const again = useStore.getState().ready;
   useStore.setState((s) => {
@@ -1403,7 +1404,7 @@ export function accountLiveCaps(all: Record<string, Capabilities>, provider: Pro
   return all[capsKey(provider, cwd, accountId)] ?? all[capsKey(provider, null, accountId)] ?? capsFromAnywhere(all, provider, accountId);
 }
 
-const normPath = (p?: string | null) => (p ? p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase() : null);
+const normPath = (p?: string | null) => (p ? pathKey(p) : null);
 /** A capsKey with its folder normalized (see `caps.updated`). */
 function normKey(key: string) {
   const m = /^(\w+):(.*?)(@[\w-]+)?$/.exec(key);

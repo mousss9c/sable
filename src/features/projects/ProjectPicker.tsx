@@ -1,3 +1,4 @@
+import { pathKey as norm } from '@/lib/path-key';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { DirEntry } from '@shared/protocol';
 import { Highlight } from '@/features/palette/Highlight';
@@ -73,7 +74,6 @@ interface Listing {
 
 const PLACE_ICON: Record<string, IconName> = { Home: 'home', Desktop: 'laptop', Documents: 'file-text', Downloads: 'download' };
 
-const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 const same = (a?: string | null, b?: string | null) => !!a && !!b && norm(a) === norm(b);
 const looksLikePath = (s: string) => /^([a-zA-Z]:[\\/]?|[\\/]|~|\\\\)/.test(s.trim());
 

@@ -1,13 +1,14 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { folderKey } from '../util/folder-key';
 import { createInterface } from 'node:readline';
 import { record, type AuthScope, type EndReason } from './auth-journal';
 import { PassThrough } from 'node:stream';
 import { isAuthFailure } from '../../shared/synthetic';
-import { retireReader, terminateDelegateProcess } from '../util/proc';
+import { spawnOwned, signalOwned, retireReader, terminateDelegateProcess } from '../util/proc';
 import { quietConsoles } from '../util/quiet-consoles';
 
 /**
@@ -76,7 +77,7 @@ export function gateKey(provider: string, configDir: string): string {
   let folder = path.resolve(configDir);
   // Resolve directory junctions too. Only the directory name is resolved.
   try { folder = realpathSync.native(folder); } catch { /* first launch may create it */ }
-  return `${provider}:${folder.replace(/[\\/]+$/, '').toLowerCase()}`;
+  return `${provider}:${folderKey(folder)}`;
 }
 
 /** The Claude Code config folder a process environment points at (the CLI's own default without one). */
@@ -398,7 +399,7 @@ export class GatedProcess extends EventEmitter {
     }
     let child: ChildProcess;
     try {
-      child = spawn(this.o.command, this.o.args, { cwd: this.o.cwd, env: quietConsoles(this.o.env) as NodeJS.ProcessEnv, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+      child = spawnOwned(this.o.command, this.o.args, { cwd: this.o.cwd, env: quietConsoles(this.o.env) as NodeJS.ProcessEnv, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     } catch (err) {
       leave();
       this.emit('error', err as Error);
@@ -517,7 +518,7 @@ export class GatedProcess extends EventEmitter {
     if (!c.stdin?.writableEnded) c.stdin?.end();
     if (signal) {
       try {
-        c.kill(signal);
+        signalOwned(c, signal);
       } catch {
         /* already gone */
       }

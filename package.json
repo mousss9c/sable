@@ -1,5 +1,6 @@
 {
   "name": "sable",
+  "desktopName": "sable.desktop",
   "private": true,
   "version": "0.3.28",
   "type": "module",
@@ -24,12 +25,14 @@
     "desktop:dist": "pnpm desktop:build && electron-builder",
     "desktop:pack:mac": "pnpm desktop:build && electron-builder --mac --dir --config.directories.output=release-mac",
     "desktop:dist:mac": "pnpm desktop:build && electron-builder --mac --config.directories.output=release-mac",
+    "desktop:dist:linux": "pnpm desktop:build && electron-builder --linux --x64 --publish never --config.directories.output=release-linux --config.extraMetadata.homepage=https://github.com/mousss9c/sable",
     "desktop:dist:next": "pnpm desktop:build && electron-builder --config.directories.output=release-next",
     "desktop:dist:sable": "pnpm desktop:build && electron-builder --config.directories.output=release-sable",
     "perf": "node scripts/perf-electron.mjs",
     "desktop:icon": "node scripts/make-icon.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
+    "test:linux": "vitest run --maxWorkers=2 tests/linux.test.ts tests/linux-process.test.ts tests/login-env.test.ts tests/which.test.ts tests/attention.test.ts tests/awake.test.ts tests/desktop-folder.test.ts tests/device.test.ts tests/capture.test.ts tests/composer-attach.test.ts tests/local-files.test.ts tests/settings-files.test.ts",
     "test:watch": "vitest"
   },
   "devDependencies": {
@@ -109,6 +112,51 @@
       "icon": "build/icon.ico",
       "executableName": "Sable",
       "artifactName": "Sable-Setup-${version}.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Development",
+      "synopsis": "Desktop workspace for coding agents",
+      "extraFiles": [
+        {
+          "from": "build/AppRun",
+          "to": "AppRun"
+        }
+      ],
+      "executableName": "sable",
+      "icon": "build/icon.png",
+      "maintainer": "Sable Linux <371820505+orion-dev-agent[bot]@users.noreply.github.com>",
+      "artifactName": "Sable-${version}-linux-${arch}.${ext}",
+      "syncDesktopName": true,
+      "publish": null
+    },
+    "appImage": {
+      "executableArgs": []
+    },
+    "deb": {
+      "packageCategory": "devel",
+      "depends": [
+        "libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils",
+        "libatspi2.0-0", "libuuid1", "libsecret-1-0", "libgbm1", "libasound2t64 | libasound2"
+      ],
+      "recommends": [],
+      "compression": "gz"
     },
     "mac": {
       "category": "public.app-category.developer-tools",

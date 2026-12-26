@@ -1,3 +1,4 @@
+import { pathKey as gitKey } from '@/lib/path-key';
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import type { FileDiff, GitCommitResult, GitPullContext, GitPullRequestResult, GitStatus, TimelineItem } from '@shared/protocol';
@@ -25,7 +26,7 @@ export interface RepoState {
 
 export const useGit = create<{ repos: Record<string, RepoState> }>(() => ({ repos: {} }));
 
-export const gitKey = (cwd: string) => cwd.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+export { gitKey };
 
 const EMPTY_REPO: RepoState = { loading: false, rev: 0, diffs: {} };
 

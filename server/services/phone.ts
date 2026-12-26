@@ -1089,9 +1089,11 @@ function originAllowed(req: IncomingMessage): boolean {
 }
 
 /** This computer's IPv4 addresses on private networks, the likely home network first. */
-export function lanAddresses(): string[] {
+export function lanAddresses(interfaces = os.networkInterfaces(), platform: NodeJS.Platform = process.platform): string[] {
   const out: string[] = [];
-  for (const list of Object.values(os.networkInterfaces())) {
+  for (const [name, list] of Object.entries(interfaces)) {
+    // Container bridges can otherwise fill all four places on a developer's laptop.
+    if (platform === 'linux' && /^(?:docker\d+|br-[a-f0-9]{12}|veth\w+|virbr\d+|podman\d+)$/.test(name)) continue;
     for (const a of list ?? []) {
       if (a.internal || a.family !== 'IPv4') continue;
       if (/^169\.254\./.test(a.address)) continue;

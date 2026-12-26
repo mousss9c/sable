@@ -1,9 +1,9 @@
+import { pathKey } from '@/lib/path-key';
 import type { FolderGroup, FolderOrder, Project, ProviderId, SessionMeta } from '@shared/protocol';
 import { statusTone } from './status';
 import { baseName } from '@/lib/format';
 
-/** Case- and slash-insensitive key for a folder path. */
-export const pathKey = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+export { pathKey };
 
 /** Whether a folder's sessions differ by agent or by account (rows then name who in their tooltip), or are all alike. */
 export type Mix = 'agent' | 'account' | undefined;

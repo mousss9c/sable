@@ -176,14 +176,18 @@ const slash = (s: string) => s.replace(/\\/g, '/').replace(/\/+$/, '');
 
 /** The files edit and write steps changed in `items` (sub-agents' too), relative to `cwd`, in the order first changed. */
 export function changedFiles(items: readonly TimelineItem[], cwd: string): string[] {
-  const root = slash(cwd).toLowerCase();
+  // A handover can also refer to an imported Windows transcript.
+  const linux = process.platform === 'linux' && cwd.startsWith('/');
+  const normalize = (s: string) => linux ? s.replace(/\/+$/, '') : slash(s);
+  const keyOf = (s: string) => linux ? s : s.toLowerCase();
+  const root = keyOf(normalize(cwd));
   const out: string[] = [];
   const seen = new Set<string>();
   const add = (p: string | undefined) => {
     if (!p) return;
-    let n = slash(p);
-    if (root && n.toLowerCase().startsWith(root + '/')) n = n.slice(root.length + 1);
-    const key = n.toLowerCase();
+    let n = normalize(p);
+    if (root && keyOf(n).startsWith(root + '/')) n = n.slice(root.length + 1);
+    const key = keyOf(n);
     if (seen.has(key)) return;
     seen.add(key);
     out.push(n);

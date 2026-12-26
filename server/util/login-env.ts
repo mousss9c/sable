@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 /**
- * A desktop app started from Finder, the Dock or Spotlight does not get the PATH of the person's
+ * A desktop app started from the Ubuntu launcher, Finder, the Dock or Spotlight does not get the PATH of the person's
  * terminal: launchd hands it `/usr/bin:/bin:/usr/sbin:/sbin`, so `codex`, `git`, `node`, Homebrew
  * and anything installed by npm, bun or volta would all be "not found". The shell that the person
  * actually uses knows the real PATH (their .zprofile, .zshrc, Homebrew's shellenv, nvm ...), so it
@@ -17,11 +17,10 @@ const END = '__SABLE_PATH_END__';
 /** PATH entries are separated by a colon: this only ever runs where the system is POSIX. */
 const DELIM = ':';
 
-/** Where command line tools usually live on a Mac, tried after what the shell reported. */
-export function wellKnownDirs(home: string = os.homedir()): string[] {
+/** Where command line tools usually live, tried after what the shell reported. */
+export function wellKnownDirs(home: string = os.homedir(), platform: NodeJS.Platform = 'darwin'): string[] {
   return [
-    '/opt/homebrew/bin',
-    '/opt/homebrew/sbin',
+    ...(platform === 'linux' ? ['/usr/bin', '/bin', '/snap/bin'] : ['/opt/homebrew/bin', '/opt/homebrew/sbin']),
     '/usr/local/bin',
     '/usr/local/sbin',
     path.posix.join(home, '.local', 'bin'),
@@ -31,7 +30,13 @@ export function wellKnownDirs(home: string = os.homedir()): string[] {
     path.posix.join(home, '.npm-global', 'bin'),
     path.posix.join(home, '.cargo', 'bin'),
     path.posix.join(home, 'bin'),
+    ...(platform === 'linux' ? ['.opencode/bin', '.local/share/pnpm', '.nvm/current/bin'].map(dir => path.posix.join(home, dir)) : []),
   ];
+}
+
+export function linuxShell(shell: string | undefined, exists: (file: string) => boolean = existsSync): string {
+  if (shell && path.posix.isAbsolute(shell) && exists(shell)) return shell;
+  return exists('/bin/bash') ? '/bin/bash' : '/bin/sh';
 }
 
 /** The PATH value printed between the markers, or undefined (the shell printed other things around it: banners, motd, plugin output). */
@@ -76,6 +81,7 @@ export function askLoginShell(shell: string, timeoutMs = 4000): Promise<string |
         shell,
         ['-ilc', script],
         {
+          cwd: os.homedir(),
           timeout: timeoutMs,
           killSignal: 'SIGKILL',
           maxBuffer: 1024 * 1024,
@@ -100,10 +106,13 @@ export async function fixPathFromLoginShell(opts: { platform?: NodeJS.Platform; 
   if (platform === 'win32') return undefined;
   const env = opts.env ?? process.env;
   const exists = opts.exists ?? existsSync;
-  const shell = env.SHELL && path.posix.isAbsolute(env.SHELL) ? env.SHELL : platform === 'darwin' ? '/bin/zsh' : '/bin/sh';
+  const shell = platform === 'linux'
+    ? linuxShell(env.SHELL, exists)
+    : env.SHELL && path.posix.isAbsolute(env.SHELL) ? env.SHELL : platform === 'darwin' ? '/bin/zsh' : '/bin/sh';
+  if (platform === 'linux') env.SHELL = shell;
   const ask = opts.ask ?? askLoginShell;
   const fromShell = exists(shell) ? await ask(shell) : undefined;
-  const known = wellKnownDirs(opts.home).filter((d) => exists(d));
+  const known = wellKnownDirs(opts.home, platform).filter((d) => exists(d));
   const merged = mergePath(fromShell ?? '', env.PATH, known.join(DELIM));
   if (merged) env.PATH = merged;
   return env.PATH;

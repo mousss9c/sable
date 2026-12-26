@@ -1,4 +1,4 @@
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -6,7 +6,7 @@ import type { InitializeParams, InitializeResponse, RequestId } from './codex-ty
 import { homedir } from 'node:os';
 import { authGate, gateKey, GATE } from '../core/auth-gate';
 import type { AuthScope, EndReason } from '../core/auth-journal';
-import { cliCommand, killTree as stopTree, retireReader } from '../util/proc';
+import { spawnOwned, signalOwned, cliCommand, killTree as stopTree, retireReader } from '../util/proc';
 import { quietConsoles } from '../util/quiet-consoles';
 import { trustedPathDirs } from '../util/which';
 
@@ -52,11 +52,11 @@ function installExitHook() {
       try { spawnSync('taskkill', [...children.flatMap(c => ['/pid', String(c.pid)]), '/T', '/F'], { windowsHide: true, stdio: 'ignore', timeout: 1000 }); }
       catch { /* fall back to each root below */ }
     }
-    for (const c of children) { try { c.kill(); } catch { /* already gone */ } }
+    for (const c of children) { try { signalOwned(c, process.platform === 'linux' ? 'SIGKILL' : 'SIGTERM'); } catch { /* already gone */ } }
   });
 }
 
-/** Kills the process and (on Windows) its whole tree. Synchronous. */
+/** Kills the process and (on Windows and Linux) its whole tree. Synchronous. */
 export function killTree(child: ChildProcess) {
   if (child.exitCode !== null || child.signalCode !== null || !child.pid) return;
   if (process.platform === 'win32') {
@@ -67,7 +67,7 @@ export function killTree(child: ChildProcess) {
     }
     if (child.exitCode === null) child.kill();
   } else {
-    child.kill('SIGTERM');
+    signalOwned(child, process.platform === 'linux' ? 'SIGKILL' : 'SIGTERM');
   }
 }
 
@@ -259,14 +259,14 @@ export class CodexRpc {
       const blocking = () => [...servers.get(folder) ?? []].find(rpc => !opts.owner || rpc.owner?.account !== opts.owner.account || rpc.owner === opts.owner);
       const previous = blocking();
       if (previous?.forced && previous.alive) {
-        previous.child.kill('SIGKILL');
+        signalOwned(previous.child, 'SIGKILL');
         await Promise.race([previous.ended, new Promise<void>(r => setTimeout(r, 1000).unref())]);
         if (previous.alive) throw new Error('This Codex folder is already in use by a process that has not exited. Try again.');
         if (opts.closing?.()) throw new Error('Codex provider is shut down');
       }
       if (blocking()) throw new Error('This Codex folder is already in use by another Sable account.');
       opts.log('[codex] spawning', cmd.file, cmd.args.join(' '));
-      child = spawn(cmd.file, cmd.args, {
+      child = spawnOwned(cmd.file, cmd.args, {
         stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true,
         shell: cmd.shell,
@@ -436,7 +436,7 @@ export class CodexRpc {
     }
     await Promise.race([this.exited, new Promise<void>((r) => setTimeout(r, 1000).unref())]);
     if (this.alive) {
-      this.child.kill('SIGKILL');
+      signalOwned(this.child, 'SIGKILL');
       await Promise.race([this.exited, new Promise<void>((r) => setTimeout(r, 1000).unref())]);
     }
   }
