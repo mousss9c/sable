@@ -610,7 +610,8 @@ p {
 }
 
 /* Deep mauve on ink: an ivory contour keeps the mark's edge clear without changing its hue. */
-.pmark[data-provider='gemini'] {
+.pmark[data-provider='gemini'],
+.pmark[data-provider='antigravity'] {
   color: var(--agent-gemini);
   stroke: var(--agent-contour-light);
   stroke-width: 3;

@@ -26,7 +26,8 @@ const light = ['#ffffff', '#f2f1ee', '#e4e2dd'];
 
 describe('provider mark colours', () => {
   it('keeps the requested hues exact', () => {
-    expect(PROVIDER_MARK_COLORS).toMatchObject({ gemini: '#6F3B63', grok: '#7C7C82', mistral: '#FB510E', openrouter: '#C9FF01' });
+    expect(PROVIDER_MARK_COLORS).toMatchObject({ gemini: '#6F3B63', antigravity: '#6F3B63', grok: '#7C7C82', mistral: '#FB510E', openrouter: '#C9FF01' });
+    expect(PROVIDER_MARK_COLORS.antigravity).toBe(PROVIDER_MARK_COLORS.gemini);
     for (const css of [tokens, mobileTokens]) {
       expect(css).toContain('#6F3B63');
       expect(css).toContain('#7C7C82');
@@ -58,7 +59,7 @@ describe('provider mark colours', () => {
     expect(contrast('#0a0a0b', '#f2f1ee')).toBeGreaterThan(10);
 
     for (const css of [desktopCss, mobileCss]) {
-      expect(css).toMatch(/\[data-provider='gemini'\]\s*\{[\s\S]*?stroke: var\(--agent-contour-light\)/);
+      expect(css).toMatch(/\[data-provider='gemini'\],\s*\.(?:provider-mark|pmark)\[data-provider='antigravity'\]\s*\{[\s\S]*?color: var\(--agent-gemini\)[\s\S]*?stroke: var\(--agent-contour-light\)/);
       expect(css).toMatch(/\[data-provider='mistral'\],[\s\S]*?\[data-provider='openrouter'\]\s*\{[\s\S]*?stroke: var\(--agent-contour-dark\)/);
       expect(css).toContain('paint-order: stroke fill');
     }

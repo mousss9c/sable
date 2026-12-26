@@ -121,11 +121,11 @@ These commands are for Ubuntu. Check the linked installation instructions and in
 
 **Marks and colours**
 
-- Gemini uses the requested mauve `#6F3B63`; on the ink ground an ivory contour keeps the mark legible without changing its hue.
+- Gemini and Antigravity share the requested mauve `#6F3B63`; on the ink ground an ivory contour keeps the mark legible without changing its hue.
 - Grok Build uses a neutral gray `#7C7C82`, readable on both ink and light grounds (at least 3.2:1 against the app's dark surfaces and the light tones checked).
 - Mistral Vibe uses the requested orange `#FB510E`.
 - OpenRouter uses the requested lime `#C9FF01`; on a light ground a dark contour keeps the mark legible without changing its hue.
-- Antigravity and OpenCode keep their existing marks; OpenCode keeps its warm sand labels.
+- OpenCode keeps its existing mark and warm sand labels.
 
 **What to expect**
 

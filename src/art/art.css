@@ -155,7 +155,8 @@
 }
 
 /* The requested deep mauve falls under 3:1 on ink: an ivory contour (not a changed hue) keeps its edge clear. */
-.provider-mark[data-provider='gemini'] {
+.provider-mark[data-provider='gemini'],
+.provider-mark[data-provider='antigravity'] {
   color: var(--agent-gemini);
   stroke: var(--agent-contour-light);
   stroke-width: 3;

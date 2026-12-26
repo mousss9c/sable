@@ -5,11 +5,12 @@ export type MarkProviderId = ProviderId | 'openrouter';
 
 /**
  * Requested provider mark hues. OpenCode keeps its inherited mark and warm sand name; Antigravity
- * keeps the inherited ink; Claude, Codex and Demo keep their existing marks.
+ * shares Gemini's mauve; Claude, Codex and Demo keep their existing marks.
  */
 export const PROVIDER_MARK_COLORS = {
   claude: '#d97757',
   gemini: '#6F3B63',
+  antigravity: '#6F3B63',
   grok: '#7C7C82',
   mistral: '#FB510E',
   openrouter: '#C9FF01',
