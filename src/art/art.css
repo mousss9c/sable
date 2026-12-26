@@ -155,9 +155,8 @@
 }
 
 /* The requested deep mauve falls under 3:1 on ink: an ivory contour (not a changed hue) keeps its edge clear. */
-.provider-mark[data-provider='gemini'],
 .provider-mark[data-provider='antigravity'] {
-  color: var(--agent-gemini);
+  color: var(--agent-antigravity);
   stroke: var(--agent-contour-light);
   stroke-width: 3;
   stroke-linejoin: round;
@@ -182,11 +181,6 @@
   color: var(--agent-openrouter);
 }
 
-/* The name, not the mark: OpenCode's labels wear a warm sand tint on the ink ground. */
-.provider-name[data-provider='opencode'],
-option[data-provider='opencode'] {
-  color: var(--opencode-name);
-}
 
 /* ── tiles (working indicator) ── */
 

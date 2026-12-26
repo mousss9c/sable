@@ -10,6 +10,7 @@ import { clock, duration, exactTime, isApiKey, NUMBER_LOCALE, orderWindows, STAL
 import { LimitsTable } from './LimitsTable';
 import { planShort } from './plans';
 import { planBeside } from '@/features/connect/plan';
+import { isAcpAgent } from '@shared/acp-agents';
 import { resetsText, usedPercent, usedText } from './words';
 import { fullTarget, LimitReset, resetTarget } from './LimitReset';
 import { useResetInAgent } from './ResetInAgent';
@@ -120,7 +121,7 @@ export interface AccountRef {
 export function useAccountRefs(): AccountRef[] {
   const providers = useStore((s) => s.providers);
   return useMemo(() => {
-    const ids: ProviderId[] = ['claude', 'codex', ...(Object.keys(providers) as ProviderId[]).filter((id) => id !== 'claude' && id !== 'codex' && providers[id]?.installed)];
+    const ids: ProviderId[] = ['claude', 'codex', ...(Object.keys(providers) as ProviderId[]).filter((id) => id !== 'claude' && id !== 'codex' && !isAcpAgent(id) && providers[id]?.installed)];
     return ids.flatMap((provider) => {
       const info = providers[provider];
       const accounts = info?.accounts?.length ? info.accounts : [{ id: DEFAULT_ACCOUNT, provider, label: 'Main', isDefault: true, auth: info?.auth ?? { loggedIn: false } }];

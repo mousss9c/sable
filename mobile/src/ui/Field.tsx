@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 import type { ProviderId } from '@shared/protocol';
+import { isOpenRouterModel } from '@shared/provider-marks';
 import { onScreen, onScreenChange } from '@m/lib/screen';
 import { onSaver, saver } from '@m/lib/saver';
 import { across, acrossTint, BEAT_OVER_WORDS, hazeAt, hazeRise, hazeRiseUp, reach, SHEET_CELLS_UP, SHEET_LIGHT_UP, sheetCells, sheetTint, side } from '@m/lib/haze';
@@ -30,16 +31,29 @@ export function fieldCell(fine: boolean, width: number): number {
 type RGB = [number, number, number];
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
-export type Palette = 'ember' | 'iris' | 'mint' | 'mono' | 'amber';
+export type Palette = 'ember' | 'iris' | 'mint' | 'sand' | 'mauve' | 'stone' | 'orange' | 'lime' | 'mono' | 'amber';
 const PALETTES: Record<Palette, [RGB, RGB, RGB]> = {
   ember: [hex('#7a2608'), hex('#f2702e'), hex('#ffe2bc')],
   iris: [hex('#262c84'), hex('#6c88ff'), hex('#e2ebff')],
   mint: [hex('#0b6444'), hex('#45dc98'), hex('#e4ffec')],
+  sand: [hex('#6d5a3e'), hex('#D9C3A0'), hex('#f6ecd8')],
+  mauve: [hex('#3a1d34'), hex('#6F3B63'), hex('#d8bcd0')],
+  stone: [hex('#3a3a3f'), hex('#7C7C82'), hex('#e5e5e8')],
+  orange: [hex('#74240a'), hex('#FB510E'), hex('#ffd2b8')],
+  lime: [hex('#2f4100'), hex('#C9FF01'), hex('#efffc4')],
   mono: [hex('#2c2c30'), hex('#909096'), hex('#f2f2f0')],
   amber: [hex('#5c3c06'), hex('#e0a838'), hex('#fff0c8')],
 };
 
-export const paletteFor = (p: ProviderId | undefined): Palette => (p === 'codex' ? 'iris' : p === 'demo' || p === 'opencode' ? 'mint' : 'ember');
+export const paletteFor = (p: ProviderId | undefined, model?: string): Palette => {
+  if (p === 'codex') return 'iris';
+  if (p === 'demo') return 'mint';
+  if (p === 'opencode') return isOpenRouterModel('opencode', { id: model }) ? 'lime' : 'sand';
+  if (p === 'antigravity') return 'mauve';
+  if (p === 'grok') return 'stone';
+  if (p === 'mistral') return 'orange';
+  return 'ember';
+};
 
 /** The palette's middle colour, for pieces of the field drawn elsewhere (CSS). */
 export const paletteRgb = (p: Palette) => PALETTES[p];

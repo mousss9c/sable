@@ -22,6 +22,7 @@ import { resetsText, usedText } from '@/features/usage/words';
 import { accountFigure, tipRows } from '@/features/usage/columns';
 import { accountAgents, accountInUse, accountMark, accountsOf, markWords, openAddAccount, planWord } from './model';
 import { signedOut } from '@/lib/sign-in';
+import { OTHER_PROVIDERS, markName, menuUsage, sessionTokens } from '@/features/usage/providers';
 
 /** How long a menu takes to unfold (`--d-open` in ui.css). */
 export const OPEN_MS = 130;
@@ -83,6 +84,7 @@ export function AccountSwitcher() {
 
   const reports = useStore((s) => s.limitReports);
   const agents = accountAgents(providers, (id) => reports[accountKey(id, DEFAULT_ACCOUNT)]?.planLimits === true);
+  const otherAgents = OTHER_PROVIDERS.filter((p) => p === 'openrouter' || !agents.includes(p));
   const signedIn = agents.filter((id) => accountsOf(providers[id]).some((a) => a.auth.loggedIn));
   const focus: ProviderId = signedIn.includes(active) || agents.includes(active) ? active : (signedIn[0] ?? agents[0] ?? active);
   const list = accountsOf(providers[focus]);
@@ -202,6 +204,21 @@ export function AccountSwitcher() {
               />
             </RM.Group>
           ))}
+          {/* Other providers: real limits when their CLI reports them (OpenCode Go), real tokens, else Non communiqué. */}
+          {otherAgents.length > 0 && (agents.length > 0 || mayCall('account.add')) && <RM.Separator className="menu-sep" />}
+          <OtherAccountsRows
+            agents={agents}
+            now={now}
+            onFocusRow={() => setPeek(null)}
+            onSelect={(p) => {
+              if (p === 'openrouter') {
+                openSettings('accounts');
+                return;
+              }
+              if (mayCall('app.setSettings')) useStore.getState().setUi({ homeProvider: p });
+              setOpen(false);
+            }}
+          />
           {/* Accounts are added and managed on the desktop (src/lib/remote.ts). */}
           {mayCall('account.add') && <RM.Separator className="menu-sep" />}
           {mayCall('account.add') && <RM.Item className="menu-item" onFocus={() => setPeek(null)} onSelect={() => openAddAccount(agents.length > 1 ? undefined : focus)}>
@@ -258,6 +275,38 @@ function pick(provider: ProviderId, a: AccountInfo, chat: ChatPick | undefined) 
   }
   if (mayCall('app.setSettings')) void setDefaultAccount(provider, a.id);
   useStore.getState().setUi({ homeProvider: provider });
+}
+
+/** Other providers in the bottom-left menu: mounted with the menu, reads session tokens only while open. */
+function OtherAccountsRows({ agents, now, onFocusRow, onSelect }: { agents: ProviderId[]; now: number; onFocusRow: () => void; onSelect: (p: ProviderId | 'openrouter') => void }) {
+  const reports = useStore((s) => s.limitReports);
+  const sessions = useStore((s) => s.sessions);
+  const others = OTHER_PROVIDERS.filter((p) => p === 'openrouter' || !agents.includes(p));
+  if (!others.length) return null;
+  return (
+    <RM.Group className="acs-group">
+      {others.map((p) => {
+        const report = p === 'openrouter' ? undefined : reports[accountKey(p, DEFAULT_ACCOUNT)];
+        const text = menuUsage(p, report, now, sessionTokens(sessions, p));
+        return (
+          <RM.Item
+            key={p}
+            className="menu-item acs-row acs-other"
+            aria-label={`${markName(p)}, ${text}`}
+            onFocus={onFocusRow}
+            onSelect={() => onSelect(p)}
+          >
+            <ProviderMark provider={p} size={14} className="acs-mark" />
+            <span className="acs-name truncate">{p === 'openrouter' ? 'OpenRouter' : <ProviderName provider={p} />}</span>
+            <span className="acs-tail">
+              <span className="acs-none">{text}</span>
+            </span>
+            <span className="acs-end" />
+          </RM.Item>
+        );
+      })}
+    </RM.Group>
+  );
 }
 
 /** One agent's accounts in the short list, in the order every list uses (`useAccountOrder`). */

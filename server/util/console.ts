@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { accessSync, constants, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { killTree } from './proc';
 
@@ -80,8 +80,58 @@ export function findProgram(bin: string, env: NodeJS.ProcessEnv = process.env): 
   return dirs.some((d) => exts.some((x) => existsSync(path.join(d, bin + x))));
 }
 
-/** Opens the program in a console window of its own (Windows only). */
+/** A program on PATH, executable, for the POSIX terminal launchers. */
+function findPosixProgram(bin: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (path.isAbsolute(bin)) {
+    try { return statSync(bin).isFile() && (accessSync(bin, constants.X_OK), true); } catch { return false; }
+  }
+  if (/[\\/]/.test(bin)) return false;
+  const dirs = (env.PATH ?? '').split(path.delimiter).filter((d) => d && path.isAbsolute(d));
+  return dirs.some((d) => {
+    try {
+      const full = path.join(d, bin);
+      return statSync(full).isFile() && (accessSync(full, constants.X_OK), true);
+    } catch { return false; }
+  });
+}
+
+/** The terminal emulator that runs a console dialog on Linux, and its argv. Pure for tests. */
+export function posixTerminalCommand(
+  spec: Pick<ConsoleSpec, 'title' | 'bin' | 'args' | 'cwd'>,
+  env: NodeJS.ProcessEnv = process.env,
+  has: (bin: string) => boolean = (bin) => findPosixProgram(bin, env),
+): { cmd: string; args: string[] } {
+  if (!has(spec.bin)) throw new Error(`${spec.bin} was not found`);
+  const title = spec.title;
+  const candidates: { bin: string; args: string[] }[] = [
+    { bin: 'gnome-terminal', args: ['--wait', `--title=${title}`, ...(spec.cwd ? [`--working-directory=${spec.cwd}`] : []), '--', spec.bin, ...spec.args] },
+    { bin: 'konsole', args: ['--title', title, ...(spec.cwd ? ['--workdir', spec.cwd] : []), '-e', spec.bin, ...spec.args] },
+    { bin: 'xfce4-terminal', args: ['--disable-server', '--wait', `--title=${title}`, ...(spec.cwd ? [`--working-directory=${spec.cwd}`] : []), '-e', spec.bin, ...spec.args] },
+    { bin: 'xterm', args: ['-T', title, '-e', spec.bin, ...spec.args] },
+    { bin: 'xdg-terminal-exec', args: [`--title=${title}`, ...(spec.cwd ? [`--dir=${spec.cwd}`] : []), '--', spec.bin, ...spec.args] },
+  ];
+  const hit = candidates.find((c) => has(c.bin));
+  if (!hit) throw new Error('No terminal emulator was found. Run the command in a terminal.');
+  return { cmd: hit.bin, args: hit.args };
+}
+
+/** Opens the program in a console window of its own (Windows cmd; Linux terminal emulator). */
 export const openConsole: OpenConsole = (spec) => {
+  if (process.platform !== 'win32') {
+    if (process.platform !== 'linux') throw new Error(`Run ${spec.bin} ${spec.args.join(' ')} in a terminal.`);
+    const { cmd, args } = posixTerminalCommand(spec, spec.env ?? process.env);
+    const child = spawn(cmd, args, {
+      windowsHide: true,
+      stdio: 'ignore',
+      ...(spec.env ? { env: spec.env } : {}),
+      ...(spec.cwd ? { cwd: spec.cwd } : {}),
+    });
+    const closed = new Promise<number | null>((resolve, reject) => {
+      child.once('error', reject);
+      child.once('exit', (code) => resolve(code));
+    });
+    return { pid: child.pid, closed, close: () => killTree(child) };
+  }
   if (!findProgram(spec.bin, spec.env ?? process.env)) throw new Error(`${spec.bin} was not found`);
   const child = spawn('cmd.exe', ['/d', '/s', '/c', consoleCommandLine(spec)], {
     windowsHide: false,

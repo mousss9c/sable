@@ -101,7 +101,7 @@ export class OpenCodeProvider implements Provider {
   }
 
   configHome(): string {
-    if (this.id !== 'opencode') return path.join(homedir(), { grok: '.grok', gemini: '.gemini', antigravity: '.gemini/antigravity-cli', mistral: '.vibe' }[this.id]);
+    if (this.id !== 'opencode') return path.join(homedir(), { grok: '.grok', antigravity: '.gemini/antigravity-cli', mistral: '.vibe' }[this.id]);
     return process.env.XDG_DATA_HOME ? path.join(process.env.XDG_DATA_HOME, 'opencode') : path.join(homedir(), '.local', 'share', 'opencode');
   }
 
@@ -219,14 +219,20 @@ export class OpenCodeProvider implements Provider {
     return { ...base, auth: r.code === 0 ? parseAuthList(r.stdout) : { loggedIn: false, unknown: true, method: 'cli' } };
   }
 
-  /** `opencode auth login` and `logout` are terminal dialogs: each runs in a console window of its own, and ends when that closes. */
-  private async inConsole(command: 'login' | 'logout'): Promise<void> {
+  /** `opencode auth login` and `logout` are terminal dialogs: each runs in a terminal window of its own, and ends when that closes. */
+  private async inConsole(command: 'login' | 'logout', target?: string): Promise<void> {
     if (this.id !== 'opencode') throw new Error(`Manage sign-in in a terminal with ${CLI_AGENTS[this.id].login}.`);
     await this.cancelLogin();
-    if (process.platform !== 'win32') throw new Error(`Run \`opencode auth ${command}\` in a terminal.`);
-    if (command === 'login') this.ctx.emit({ type: 'auth.progress', provider: 'opencode', state: 'url', message: 'Finish signing in in the OpenCode window that opened.' });
-    // One verbatim command line (util/console.ts). `command` is one of two fixed words.
-    const window = openConsole({ title: `OpenCode ${command}`, bin: 'opencode', args: ['auth', command] });
+    if (command === 'login') this.ctx.emit({ type: 'auth.progress', provider: 'opencode', state: 'url', message: target === 'openrouter' ? 'Finish connecting OpenRouter in the window that opened.' : 'Finish signing in in the OpenCode window that opened.' });
+    // One fixed command line (util/console.ts); target is only the fixed OpenRouter integration id.
+    const integration = command === 'login' && target === 'openrouter' ? ['openrouter'] : [];
+    const override = process.env.SABLE_OPENCODE_BIN;
+    const bin = override && path.isAbsolute(override) ? override : 'opencode';
+    const window = (this.ctx.openConsole ?? openConsole)({
+      title: command === 'login' && target === 'openrouter' ? 'OpenRouter connection (OpenCode)' : `OpenCode ${command}`,
+      bin,
+      args: ['auth', command, ...integration],
+    });
     const l = { window, cancelled: false };
     this.login_ = l;
     await window.closed.finally(() => {
@@ -235,8 +241,8 @@ export class OpenCodeProvider implements Provider {
     });
   }
 
-  login(): Promise<void> {
-    return this.inConsole('login');
+  login(target?: string): Promise<void> {
+    return this.inConsole('login', target);
   }
 
   async cancelLogin(): Promise<void> {

@@ -170,6 +170,7 @@ function useHome<T>(sel: (s: State) => T): T {
 
 export function Home({ under }: { under: boolean }) {
   const defaultProvider = useStore((s) => s.settings?.defaultProvider);
+  const defaultModel = useStore((s) => (s.settings?.defaultProvider ? s.settings.defaultModels?.[s.settings.defaultProvider] : undefined));
   const desktop = useStore((s) => s.desktop);
   const connState = useStore((s) => s.conn);
   const loaded = useStore((s) => s.loaded);
@@ -363,7 +364,7 @@ export function Home({ under }: { under: boolean }) {
     <Under.Provider value={under}>
       <div className="screen home" ref={root} data-under={under || undefined} data-enter={entering || undefined} data-offline={connState === 'offline' || undefined}>
         <Field
-          palette={paletteFor(defaultProvider)}
+          palette={paletteFor(defaultProvider, defaultModel)}
           amount={0}
           stage={stage}
           glow={1}
@@ -372,7 +373,7 @@ export function Home({ under }: { under: boolean }) {
           active={working > 0 && !under}
           hidden={under}
         />
-        {mayCall('session.create') && <Haze palette={paletteFor(defaultProvider)} lift={working > 0} hidden={under} />}
+        {mayCall('session.create') && <Haze palette={paletteFor(defaultProvider, defaultModel)} lift={working > 0} hidden={under} />}
         {/* Scrolled, the horizon steps back behind the cards (ink over it, faded in by the scroll; home.css). */}
         <i className="home-shade" aria-hidden />
         <header className="home-bar">
@@ -506,7 +507,7 @@ export function Home({ under }: { under: boolean }) {
 
         {/* A new chat is the desktop's to start (a browser may not create one: web/allow.ts). */}
         {/* The foot's light: one band the bar floats on, over the list (its ink takes the rows before the bar). */}
-        {mayCall('session.create') && <Field className="foot-field" palette={paletteFor(defaultProvider)} amount={0.82} focusX={0.5} spread={0.8} under=".home-dock" band={FOOT_BAND} lift={working > 0} glow={0.9} steady={0.5} active={working > 0 && !under} hidden={under} />}
+        {mayCall('session.create') && <Field className="foot-field" palette={paletteFor(defaultProvider, defaultModel)} amount={0.82} focusX={0.5} spread={0.8} under=".home-dock" band={FOOT_BAND} lift={working > 0} glow={0.9} steady={0.5} active={working > 0 && !under} hidden={under} />}
         {mayCall('session.create') && <HomeDock covered={false} />}
 
         {(deckUsed || deck) && (

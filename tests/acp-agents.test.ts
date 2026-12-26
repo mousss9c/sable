@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 const commands = {
-  grok: ['grok', 'agent', 'stdio'], gemini: ['gemini', '--acp'],
+  grok: ['grok', 'agent', 'stdio'],
   antigravity: ['agy', 'acp'], mistral: ['vibe-acp'],
 };
 
@@ -71,7 +71,7 @@ function peer(id: CliAgent | 'opencode', legacy = false, stored = false) {
 }
 
 it.each(cliAgents)('routes %s model choices, usage and permission requests through its own client', async id => {
-  const legacy = id === 'gemini';
+  const legacy = false;
   const { provider, rt, acp, request, update, user } = peer(id, legacy);
   const session = await provider.open(rt, {});
   expect(AcpClient.start).toHaveBeenCalledWith(expect.objectContaining({ provider: id }));
@@ -117,8 +117,8 @@ it.each(['opencode', 'mistral'] as const)('never sends through a substitute rout
   await provider.dispose();
 });
 
-it('loads a saved Gemini session and refuses to replace it if the CLI cannot resume', async () => {
-  const { provider, rt, acp, request } = peer('gemini', true, true);
+it('loads a saved ACP session and refuses to replace it if the CLI cannot resume', async () => {
+  const { provider, rt, acp, request } = peer('antigravity', true, true);
   const session = await provider.open(rt, {});
   expect(request.mock.calls[0][0]).toBe('session/load');
   await session.close();

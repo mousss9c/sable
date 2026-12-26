@@ -12,12 +12,13 @@ import { openAddAccount } from '@/features/accounts/model';
 import { windowLevel } from '@/features/usage/format';
 import { resetsText, usedPercent, usedText } from '@/features/usage/words';
 import { LoginCode } from './LoginCode';
-import { cancelLogin, login, logout, moveAccount, readLimitsNow, refreshProvider, removeAccount, renameAccount, setDefaultAccount } from '@/state/actions';
+import { cancelLogin, checkProvider, login, logout, moveAccount, readLimitsNow, refreshProvider, removeAccount, renameAccount, setDefaultAccount } from '@/state/actions';
 import { useAccounts } from '@/state/hooks';
 import { accountKey, useStore, type AuthFlow } from '@/state/store';
 import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSep, MenuTrigger, Spinner } from '@/ui';
 import { signedOut } from '@/lib/sign-in';
 import { INSTALL, planBeside, planLabel } from './plan';
+import { agentStateWord, checkOutcome, checkWord, type CheckPhase } from './check';
 import './connect.css';
 
 export { planLabel } from './plan';
@@ -37,6 +38,19 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
   const info = useStore((s) => s.providers[provider]);
   const listed = useAccounts(provider);
   const name = PROVIDER_NAME[provider];
+  const [checkPhase, setCheckPhase] = useState<CheckPhase>('idle');
+  const [checkDetail, setCheckDetail] = useState<string>();
+  const check = {
+    phase: checkPhase,
+    detail: checkDetail,
+    run: async () => {
+      setCheckPhase('checking');
+      setCheckDetail(undefined);
+      const result = checkOutcome(await checkProvider(provider));
+      setCheckPhase(result.phase);
+      setCheckDetail(result.detail);
+    },
+  };
 
   // Older bridges send no account list: the provider's own sign-in is its one account.
   const accounts: AccountInfo[] = listed.length || !info ? listed : [{ id: DEFAULT_ACCOUNT, provider, label: 'Main', isDefault: true, auth: info.auth }];
@@ -49,16 +63,16 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
     <article className="cc" data-provider={provider} data-compact={compact || undefined} data-multi={multi || undefined} data-spot={compact ? undefined : ''} aria-label={name}>
 
       {!info || !info.installed ? (
-        <AgentState provider={provider} mark={mark} phase={!info ? 'loading' : 'missing'} />
+        <AgentState provider={provider} mark={mark} phase={!info ? 'loading' : 'missing'} check={check} />
       ) : provider === 'opencode' && info.auth.method === 'cli' ? (
         <div className="acc">
           <div className="acc-line">
             {mark}
             <span className="acc-id">
               <ProviderName provider={provider} className="acc-agent" />
-              <span className="acc-sub">CLI detected · Check providers with opencode auth list</span>
+              <span className="acc-sub">CLI detected · {checkWord(check.phase) ?? 'Check providers with opencode auth list'}</span>
             </span>
-            <button type="button" className="btn btn-sm" onClick={() => void refreshProvider(provider)}>Check again</button>
+            <CheckAgain check={check} />
           </div>
         </div>
       ) : isCliAgent(provider) ? (
@@ -67,9 +81,9 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
             {mark}
             <span className="acc-id">
               <ProviderName provider={provider} className="acc-agent" />
-              <span className="acc-sub">CLI detected · Sign-in managed in your terminal</span>
+              <span className="acc-sub">CLI detected · {checkWord(check.phase) ?? 'Sign-in managed in your terminal'}</span>
             </span>
-            <button type="button" className="btn btn-sm" onClick={() => void refreshProvider(provider)}>Check again</button>
+            <CheckAgain check={check} />
           </div>
           <div className="acc-install">
             <span className="acc-install-label">{CLI_AGENTS[provider].hint}</span>
@@ -99,20 +113,6 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
         accounts[0] && <AccountRow provider={provider} account={accounts[0]} multi={false} primary={accounts[0].id === firstOut} compact={compact} mark={mark} heading={name} />
       )}
 
-      {!compact && info?.installed && provider === 'opencode' && (
-        <div className="acc-install">
-          <span className="acc-via-head">
-            <ProviderMark provider="openrouter" size={16} />
-            <span className="acc-via-name">OpenRouter</span>
-            <span className="acc-sub">via OpenCode</span>
-          </span>
-          <span className="acc-install-label">Run this in a terminal, choose OpenRouter and connect there. Restart Sable to refresh models. Paid models use credits.</span>
-          <div className="acc-cmd well">
-            <code>opencode auth login</code>
-            <CopyButton text="opencode auth login" label="Copy provider connection command" />
-          </div>
-        </div>
-      )}
       {!compact && info?.installed && provider !== 'opencode' && !isCliAgent(provider) && (
         <button type="button" className="acc-add" onClick={() => openAddAccount(provider)}>
           <Icon name="plus" size={14} />
@@ -123,10 +123,21 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
   );
 }
 
+/** The Check again button and its result: checking, found, absent or error. */
+export function CheckAgain({ check }: { check: { phase: CheckPhase; detail?: string; run: () => Promise<void> } }) {
+  const busy = check.phase === 'checking';
+  return (
+    <button type="button" className="btn btn-sm" disabled={busy} title={check.phase === 'error' ? check.detail : undefined} onClick={() => void check.run()}>
+      {busy ? <Spinner size={12} /> : <Icon name="refresh" size={14} />}
+      {busy ? 'Checking' : 'Check again'}
+    </button>
+  );
+}
+
 /** The agent itself is not ready: still looking for its CLI, or it is not installed. */
-function AgentState({ provider, mark, phase }: { provider: ProviderId; mark: ReactNode; phase: 'loading' | 'missing' }) {
-  const [checking, setChecking] = useState(false);
+function AgentState({ provider, mark, phase, check }: { provider: ProviderId; mark: ReactNode; phase: 'loading' | 'missing'; check: { phase: CheckPhase; detail?: string; run: () => Promise<void> } }) {
   const name = PROVIDER_NAME[provider];
+  const checking = check.phase === 'checking';
   const cmd = provider === 'opencode' && desktop?.platform === 'win32' ? 'npm install -g opencode-ai'
     : isCliAgent(provider) && desktop?.platform === 'win32' && CLI_AGENTS[provider].install.startsWith('curl') ? undefined
     : INSTALL[provider];
@@ -138,27 +149,12 @@ function AgentState({ provider, mark, phase }: { provider: ProviderId; mark: Rea
           <span className="acc-top">
             <ProviderName provider={provider} className="acc-agent" />
           </span>
-          <Roll k={phase} className="acc-sub">
-            {phase === 'loading' ? 'Looking for it on this computer' : 'Not installed on this computer'}
+          <Roll k={`${phase}-${check.phase}`} className={cx('acc-sub', check.phase === 'error' && 'acc-error')} title={check.phase === 'error' ? check.detail : undefined}>
+            {agentStateWord(phase, check.phase)}
           </Roll>
         </span>
-        <Roll k={phase} className="acc-actions" right>
-          {phase === 'loading' ? (
-            <Spinner size={14} />
-          ) : (
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={checking}
-              onClick={() => {
-                setChecking(true);
-                void refreshProvider(provider).finally(() => setChecking(false));
-              }}
-            >
-              {checking ? <Spinner size={12} /> : <Icon name="refresh" size={14} />}
-              Check again
-            </button>
-          )}
+        <Roll k={`${phase}-${check.phase}`} className="acc-actions" right>
+          {phase === 'loading' ? <Spinner size={14} /> : <CheckAgain check={check} />}
         </Roll>
       </div>
       <AutoHeight>

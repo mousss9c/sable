@@ -1,4 +1,5 @@
-import { type BackdropConfig, type ProviderId } from '@shared/protocol';
+import { type BackdropConfig } from '@shared/protocol';
+import type { MarkProviderId } from '@shared/provider-marks';
 import { HOME_FOCUS, homeDefault, settingsSpot } from '@shared/backdrop';
 import type { DitherPalette } from './field';
 import { groundAmount } from './ground';
@@ -10,12 +11,12 @@ import { groundAmount } from './ground';
  */
 
 /** A picture tinted in the agent's hue, per agent (home and chat alike). */
-export const HOME_PALETTE: Record<ProviderId, DitherPalette> = { claude: 'ember', codex: 'iris', opencode: 'mint', grok: 'forest', gemini: 'iris', antigravity: 'mint', mistral: 'ember', demo: 'forest' };
+export const HOME_PALETTE: Record<MarkProviderId, DitherPalette> = { claude: 'ember', codex: 'iris', opencode: 'sand', grok: 'stone', antigravity: 'mauve', mistral: 'orange', openrouter: 'lime', demo: 'forest' };
 /**
  * A pattern glows in these on every surface (Demo mint, its own mark's colour: a forest pattern's second
  * hue was olive); a picture tinted in the agent's hue keeps home's palette (`HOME_PALETTE`) everywhere.
  */
-export const SESSION_PALETTE: Record<ProviderId, DitherPalette> = { claude: 'ember', codex: 'iris', opencode: 'mint', grok: 'forest', gemini: 'iris', antigravity: 'mint', mistral: 'ember', demo: 'mint' };
+export const SESSION_PALETTE: Record<MarkProviderId, DitherPalette> = { claude: 'ember', codex: 'iris', opencode: 'sand', grok: 'stone', antigravity: 'mauve', mistral: 'orange', openrouter: 'lime', demo: 'mint' };
 
 /** The amount at which a surface looks as it did before the config existed. */
 export const REFERENCE_AMOUNT = 60;
@@ -54,7 +55,7 @@ export const FIELD_HUE2 = 0.8;
  * The palette a field is drawn in, before the waiting tone: a pattern in its agent's own colour on every
  * surface, a picture tinted in the agent's hue in home's (the same picture in a chat as on home).
  */
-export function fieldPalette(colour: BackdropConfig['colour'], agent: ProviderId, surface: 'home' | 'session' | 'ground' | 'onboarding' | 'preview' | 'swatch', picture: boolean): DitherPalette {
+export function fieldPalette(colour: BackdropConfig['colour'], agent: MarkProviderId, surface: 'home' | 'session' | 'ground' | 'onboarding' | 'preview' | 'swatch', picture: boolean): DitherPalette {
   if (colour === 'mono') return 'mono';
   if (colour === 'custom') return 'custom';
   if (surface === 'onboarding' && colour === 'agent') return 'mono';

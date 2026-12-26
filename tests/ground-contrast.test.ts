@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ProviderId } from '@shared/protocol';
+import type { MarkProviderId } from '@shared/provider-marks';
 import { BACKDROP_PRESETS, DEFAULT_BACKDROP, DIRECTIONAL } from '../shared/backdrop';
 import { fieldHue2, fieldPalette, fieldStrength } from '../src/art/backdrop-look';
 import { ditherSteps, Field, glyphLift, GROUND_LEVELS, type DitherPalette, type Look } from '../src/art/field';
@@ -39,7 +40,7 @@ const lum = (c: readonly number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 
 const ratio = (bg: readonly number[]) => (lum(TEXT) + 0.05) / (lum(bg) + 0.05);
 
 /** A pattern's ground as Backdrop's ground branch gives it to the field (DitherField's own focus and seed). */
-function groundLook(cfg: BackdropConfig, agent: ProviderId, narrow: boolean, reading: number, H: number, waiting: boolean) {
+function groundLook(cfg: BackdropConfig, agent: MarkProviderId, narrow: boolean, reading: number, H: number, waiting: boolean) {
   const own = fieldPalette(cfg.colour, agent, 'ground', false);
   const palette: DitherPalette = waiting ? 'amber' : own;
   const { gain, opacity } = fieldStrength(groundAmount(cfg));
@@ -80,7 +81,7 @@ function fieldAt(look: Look, aspect: number, clock: number, glyphs = false) {
 }
 
 /** The worst cell under the reading column over moments of the field's drift: its ratio and its height above the stage's lower edge. */
-function worst(cfg: BackdropConfig, agent: ProviderId, narrow: boolean, stage: { W: number; H: number; reading: number }, waiting: boolean) {
+function worst(cfg: BackdropConfig, agent: MarkProviderId, narrow: boolean, stage: { W: number; H: number; reading: number }, waiting: boolean) {
   const { W, H, reading } = stage;
   const aspect = W / H;
   const { look, opacity } = groundLook(cfg, agent, narrow, reading, H, waiting);
@@ -125,7 +126,7 @@ function worst(cfg: BackdropConfig, agent: ProviderId, narrow: boolean, stage: {
   return { ratio: low, at };
 }
 
-const AGENTS: ProviderId[] = ['demo', 'claude', 'codex'];
+const AGENTS: MarkProviderId[] = ['demo', 'claude', 'codex', 'opencode', 'antigravity', 'grok', 'mistral', 'openrouter'];
 const CONFIGS: [string, BackdropConfig][] = [
   ['default', DEFAULT_BACKDROP],
   ...BACKDROP_PRESETS.map((p): [string, BackdropConfig] => [p.id, { ...p.config, amount: DEFAULT_BACKDROP.amount, sessionAmount: DEFAULT_BACKDROP.sessionAmount }]),

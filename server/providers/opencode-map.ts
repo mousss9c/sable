@@ -55,8 +55,8 @@ function bareName(option: Obj): string {
   return value.slice(slash + 1);
 }
 
-// ACP v1 permits groups of select options. Earlier agents (including Gemini CLI)
-// instead expose a separate model state and use session/set_model.
+// ACP v1 permits groups of select options. Earlier agents instead expose a separate model
+// state and use session/set_model.
 export function acpOptions(response: Obj): Obj[] {
   const options: Obj[] = [];
   if (Array.isArray(response.configOptions)) {
@@ -147,10 +147,11 @@ export function parseAuthList(text: string): AuthState {
     .split('\n')
     .map((l) => l.trim().split(/\s{2,}/))
     .filter((p) => p.length >= 2 && /^(stored|environment|env)$/i.test(p[p.length - 1]));
-  if (!rows.length) return { loggedIn: true, method: 'free', plan: 'Free models', org: 'No sign-in needed' };
+  if (!rows.length) return { loggedIn: true, method: 'free', plan: 'Free models', org: 'No sign-in needed', connections: [] };
   const stored = rows.find((r) => /^stored$/i.test(r[r.length - 1])) ?? rows[0];
   const names = [...new Set(rows.map((r) => r[0].replace(/^OpenCode\s+/i, '')))];
-  return { loggedIn: true, method: /^stored$/i.test(stored[stored.length - 1]) ? 'account' : 'apiKey', plan: stored[0], org: names.join(' · ') };
+  const connections = [...new Set(rows.flatMap((r) => r.slice(0, -1)))];
+  return { loggedIn: true, method: /^stored$/i.test(stored[stored.length - 1]) ? 'account' : 'apiKey', plan: stored[0], org: names.join(' · '), connections };
 }
 
 /**

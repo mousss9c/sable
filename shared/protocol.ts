@@ -23,6 +23,8 @@ export interface AuthState {
   unknown?: boolean;
   /** e.g. "claude.ai", "chatgpt", "apiKey" */
   method?: string;
+  /** Signed-in model providers / integrations as the CLI lists them (OpenCode: "OpenRouter", ...). */
+  connections?: string[];
   email?: string;
   /**
    * Display-ready name of the connected plan: "Max", "Pro", "Ultra", "Team", "Plus",
@@ -3031,7 +3033,7 @@ export interface RpcMethods {
     };
   };
   'auth.refresh': { params: { provider: ProviderId; accountId?: string }; result: ProviderInfo };
-  'auth.login': { params: { provider: ProviderId; accountId?: string }; result: { started: boolean } };
+  'auth.login': { params: { provider: ProviderId; accountId?: string; target?: string }; result: { started: boolean } };
   /** The code the browser showed instead of returning to Sable ("code#state"): finishes the sign-in in progress. */
   'auth.code': { params: { provider: ProviderId; accountId?: string; code: string }; result: { ok: boolean; error?: string } };
   'auth.cancel': { params: { provider: ProviderId; accountId?: string }; result: { ok: boolean } };

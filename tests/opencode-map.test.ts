@@ -55,12 +55,12 @@ describe('models and efforts', () => {
 describe('sign-in', () => {
   it('reads stored and environment credentials', () => {
     const out = 'OpenCode Go       OPENCODE_API_KEY            environment\nOpenCode Console  Personal                    stored\n';
-    expect(parseAuthList(out)).toEqual({ loggedIn: true, method: 'account', plan: 'OpenCode Console', org: 'Go · Console' });
-    expect(parseAuthList('OpenAI   OPENAI_API_KEY   environment')).toEqual({ loggedIn: true, method: 'apiKey', plan: 'OpenAI', org: 'OpenAI' });
+    expect(parseAuthList(out)).toEqual({ loggedIn: true, method: 'account', plan: 'OpenCode Console', org: 'Go · Console', connections: ['OpenCode Go', 'OPENCODE_API_KEY', 'OpenCode Console', 'Personal'] });
+    expect(parseAuthList('OpenAI   OPENAI_API_KEY   environment')).toEqual({ loggedIn: true, method: 'apiKey', plan: 'OpenAI', org: 'OpenAI', connections: ['OpenAI', 'OPENAI_API_KEY'] });
   });
 
   it('runs on free models with no sign-in', () => {
-    expect(parseAuthList('')).toEqual({ loggedIn: true, method: 'free', plan: 'Free models', org: 'No sign-in needed' });
+    expect(parseAuthList('')).toEqual({ loggedIn: true, method: 'free', plan: 'Free models', org: 'No sign-in needed', connections: [] });
   });
 });
 

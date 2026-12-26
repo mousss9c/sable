@@ -19,6 +19,7 @@ import type { ProfileAccess } from '../services/profile';
 import type { TitlePrompt } from '../core/titles';
 import type { SelfTool } from './self-tool';
 import type { DiskTool } from './disk-tool';
+import type { OpenConsole } from '../util/console';
 
 /** The account a provider instance serves. One instance exists per (provider, account) in use. */
 export interface AccountContext {
@@ -37,6 +38,8 @@ export interface ProviderContext {
   /** Events from this instance; the app tags auth and limit events with the account id. */
   emit: (event: BridgeEvent) => void;
   log: (...args: unknown[]) => void;
+  /** Opens a CLI's own terminal dialog (e.g. `opencode auth login`); injected in tests. */
+  openConsole?: OpenConsole;
   /** Absent means the built-in default account. */
   account?: AccountContext;
   /** The app's current settings (read when an agent process starts). Absent in bare tests. */
@@ -173,7 +176,7 @@ export interface Provider {
   terminateOpeningDelegate?(): Promise<void>;
   delegateReceipts?(session: string, cwd: string, after: string | undefined, wanted: import('../core/delegate-result').WantedReceipts, signal?: AbortSignal): Promise<DelegateReceipts>;
   info(force?: boolean): Promise<ProviderInfo>;
-  login(): Promise<void>;
+  login(target?: string): Promise<void>;
   cancelLogin(): Promise<void>;
   /** A code the browser showed instead of returning to the app ("code#state"): finishes the sign-in in progress. */
   submitLoginCode?(code: string): Promise<void>;

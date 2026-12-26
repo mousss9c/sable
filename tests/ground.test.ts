@@ -664,7 +664,7 @@ describe('home', () => {
   it('the call to sign in is one bare chip of the home chips’ row, no box and no line of its own (round 14)', () => {
     const tsx = readFileSync(new URL('../src/features/composer/Controls.tsx', import.meta.url), 'utf8');
     expect(tsx).toContain('className="hc hc-connect"');
-    expect(tsx).toContain('to {PROVIDER_NAME[agent]}');
+    expect(tsx).toContain('to <ProviderName provider={agent} />');
     const home = readFileSync(new URL('../src/features/home/Home.tsx', import.meta.url), 'utf8');
     expect(home).not.toContain('ConnectBanner');
   });

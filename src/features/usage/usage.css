@@ -1594,3 +1594,35 @@
 .ulx-agent[data-bare] > .ulx-who ~ span:empty {
   display: none;
 }
+
+/* Other providers: real limits / tokens, or Non communiqué. */
+.up-card {
+  display: flex;
+  flex-direction: column;
+}
+.up-row {
+  gap: 16px;
+}
+.up-row[data-off] .up-name,
+.up-row[data-off] .up-value {
+  color: var(--text-3);
+}
+.up-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.up-value {
+  max-width: 58%;
+  text-align: right;
+  font-size: var(--t-small);
+  color: var(--text-2);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .up-value {
+    max-width: 48%;
+  }
+}

@@ -118,10 +118,10 @@ export function Chat({ id, at, seq, find }: { id: string; at?: string; seq?: num
   const remoteOn = !!s.options?.remoteControl || !!s.remote;
 
   return (
-    <FieldTone.Provider value={waiting ? 'amber' : paletteFor(s.provider)}>
+    <FieldTone.Provider value={waiting ? 'amber' : paletteFor(s.provider, s.model)}>
     <div className="screen chat" data-live={live || undefined} data-waiting={waiting || undefined}>
-      <Haze palette={paletteFor(s.provider)} waiting={waiting} lift={live && !waiting} hidden={covered} />
-      <Field palette={paletteFor(s.provider)} amount={0.82} focusX={0.5} spread={0.8} active={live && !covered} waiting={waiting} under=".composer, .ro-foot" band={FOOT_BAND} free=".thread-foot" lift={live && !waiting} glow={0.9} steady={0.5} hidden={covered} />
+      <Haze palette={paletteFor(s.provider, s.model)} waiting={waiting} lift={live && !waiting} hidden={covered} />
+      <Field palette={paletteFor(s.provider, s.model)} amount={0.82} focusX={0.5} spread={0.8} active={live && !covered} waiting={waiting} under=".composer, .ro-foot" band={FOOT_BAND} free=".thread-foot" lift={live && !waiting} glow={0.9} steady={0.5} hidden={covered} />
       <ChatHead
         title={s.title}
         sub={connState === 'open' ? [s.chat ? undefined : baseName(homeFolder(s)), accountWord].filter(Boolean).join(' · ') || undefined : undefined}

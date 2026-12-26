@@ -22,7 +22,7 @@
  */
 
 export type DitherVariant = 'streaks' | 'aurora' | 'streak' | 'bloom' | 'tubes' | 'tiles';
-export type DitherPalette = 'ember' | 'iris' | 'forest' | 'mint' | 'amber' | 'spectrum' | 'mono' | 'custom';
+export type DitherPalette = 'ember' | 'iris' | 'forest' | 'mint' | 'sand' | 'mauve' | 'stone' | 'orange' | 'lime' | 'amber' | 'spectrum' | 'mono' | 'custom';
 export type DitherTexture = 'dither' | 'ascii' | 'halftone' | 'soft';
 
 export interface Look {
@@ -157,6 +157,12 @@ const PALETTES: Record<DitherPalette, [RGB, RGB, RGB, RGB]> = {
   // Sunlit foliage: deep green through yellow-green to pale cream.
   forest: [hex('#0c0c0e'), hex('#174a1e'), hex('#9cc23e'), hex('#f3efc8')],
   mint: [hex('#0c0c0e'), hex('#0b6444'), hex('#45dc98'), hex('#e4ffec')],
+  // Requested provider hues: the light stop is the exact hue, the darker stops its own ramp.
+  sand: [hex('#0c0c0e'), hex('#6d5a3e'), hex('#D9C3A0'), hex('#f6ecd8')],
+  mauve: [hex('#0c0c0e'), hex('#3a1d34'), hex('#6F3B63'), hex('#d8bcd0')],
+  stone: [hex('#0c0c0e'), hex('#3a3a3f'), hex('#7C7C82'), hex('#e5e5e8')],
+  orange: [hex('#0c0c0e'), hex('#74240a'), hex('#FB510E'), hex('#ffd2b8')],
+  lime: [hex('#0c0c0e'), hex('#2f4100'), hex('#C9FF01'), hex('#efffc4')],
   // --amber: waiting on you.
   // Its light on the token's own hue (oklch 82); its body warmer (oklch 0.5 0.104 70, less green): a dim cell on
   // the token's hue is a dark yellow, which the eye reads as olive, and the band's dim cells read as a mustard

@@ -17,7 +17,7 @@ import { handoffPhase, subscribeHandoff } from './handoff';
 import { lastFolder } from './last-folder';
 import './home.css';
 
-export const PROVIDER_PALETTE: Record<ProviderId, DitherPalette> = { claude: 'ember', codex: 'iris', opencode: 'mint', grok: 'forest', gemini: 'iris', antigravity: 'mint', mistral: 'ember', demo: 'forest' };
+export const PROVIDER_PALETTE: Record<ProviderId, DitherPalette> = { claude: 'ember', codex: 'iris', opencode: 'sand', grok: 'stone', antigravity: 'mauve', mistral: 'orange', demo: 'forest' };
 
 /** The composer rises in after the mark: a short rise and fade, opacity and transform only. */
 function rise(el: Element | null, delay: number) {

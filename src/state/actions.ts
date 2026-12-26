@@ -876,6 +876,8 @@ export function backdropImageBlob(id: string): Promise<Blob> {
 
 // Account id optional everywhere: absent means the agent's built-in default account.
 export const login = (provider: ProviderId, accountId?: string) => bridge.call('auth.login', { provider, accountId }).catch(fail);
+/** Opens OpenCode's own OpenRouter connection dialog in a terminal; Sable never sees or stores the key. */
+export const connectOpenRouter = () => bridge.call('auth.login', { provider: 'opencode', target: 'openrouter' }).catch(fail);
 export const cancelLogin = (provider: ProviderId, accountId?: string) => bridge.call('auth.cancel', { provider, accountId }).catch(fail);
 /** The code a browser showed instead of returning to Sable: finishes the sign-in in progress. */
 export const submitLoginCode = (provider: ProviderId, accountId: string | undefined, code: string) =>
@@ -904,6 +906,12 @@ export const restartNow = () => bridge.call('update.install', { force: true }).t
 /** A restart waiting for the agents to finish: not after all. */
 export const cancelUpdate = () => bridge.call('update.install', { cancel: true }).then(setUpdate).catch(fail);
 export const refreshProvider = (provider: ProviderId, accountId?: string) => bridge.call('auth.refresh', { provider, accountId }).catch(fail);
+/** Asks the CLI again (presence and sign-in) and reports the outcome to the card's Check again control. */
+export const checkProvider = (provider: ProviderId) =>
+  bridge.call('auth.refresh', { provider }).then(
+    (info) => ({ ok: true as const, info }),
+    (err: Error) => ({ ok: false as const, error: err.message || String(err) }),
+  );
 export const refreshLimits = (provider: ProviderId, accountId?: string) => bridge.call('provider.limits', { provider, accountId }).catch(() => []);
 /** Plan limits read now, even when no agent process runs (it may start a short one; no tokens). For a refresh the user asked for. */
 export const readLimitsNow = (provider: ProviderId, accountId?: string, opts: { quiet?: boolean } = {}) => bridge.call('provider.limits', { provider, accountId, force: true, ...(opts.quiet ? { quiet: true } : {}) }).catch(() => []);

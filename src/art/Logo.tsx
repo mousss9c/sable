@@ -130,9 +130,8 @@ export function ProviderMark({ provider, size = 16, className, style }: { provid
       </svg>
     );
   }
-  if (provider === 'gemini' || provider === 'antigravity' || provider === 'grok' || provider === 'mistral') {
+  if (provider === 'antigravity' || provider === 'grok' || provider === 'mistral') {
     const shape = {
-      gemini: 'M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2',
       antigravity: 'M1 20L10 4H14L23 20H18L12 9L6 20Z',
       grok: 'M20 3L13 14H9L16 3ZM4 21L11 10H15L8 21ZM4 4H11L8 8H4ZM13 20L16 16H20V20Z',
       mistral: 'M2 4H7V8H10V11H14V8H17V4H22V20H17V12H14V16H10V12H7V20H2Z',
@@ -170,7 +169,7 @@ export function ProviderMark({ provider, size = 16, className, style }: { provid
 
 export const PROVIDER_NAME: Record<ProviderId, string> = providerNames;
 
-/** The agent's display name as a label: only the name takes its tint, never its mark. */
+/** The agent's display name as a label. */
 export function ProviderName({ provider, className }: { provider: ProviderId; className?: string }) {
   return (
     <span className={className ? `provider-name ${className}` : 'provider-name'} data-provider={provider}>

@@ -618,15 +618,18 @@ export class App {
   private resets: ResetConsoles;
   /** False where Sable cannot open a console window: the person runs the reset command in a terminal. */
   private consoles: boolean;
+  /** The terminal opener for a CLI's own dialogs (reset, OpenCode sign-in / OpenRouter connection). */
+  private openConsole: OpenConsole;
   /** Work agents started outside their tools and asked Sable to watch (`track_work`). */
   private tracker: WorkTracker;
   /** Sable's own tools for a chat's agent (server/core/self-control.ts). */
   private self: SelfControl;
 
   constructor(opts: AppOptions) {
+    this.openConsole = opts.openConsole ?? realConsole;
     this.consoles = !!opts.openConsole || process.platform === 'win32';
     this.resets = new ResetConsoles({
-      open: opts.openConsole ?? realConsole,
+      open: this.openConsole,
       journal: () => this.journal,
       command: (provider, accountId) => this.provider(provider, accountId).limitResetCommand?.(),
       cwd: () => {
@@ -1104,6 +1107,7 @@ export class App {
     return {
       log: this.log,
       emit: (e) => this.fromProvider(accountId, e),
+      openConsole: this.openConsole,
       journal: this.journal,
       closing: () => this.disposed || !!this.updates?.installing,
       dormant: provider => this.dormant(provider, accountId),
@@ -7423,7 +7427,7 @@ export class App {
         return { ok: false, error: (err as Error).message || 'The code did not work. Start the sign-in again.' };
       }
     });
-    this.register('auth.login', async ({ provider, accountId = DEFAULT_ACCOUNT }) => {
+    this.register('auth.login', async ({ provider, accountId = DEFAULT_ACCOUNT, target }) => {
       const p = this.provider(provider, accountId);
       const key = accountKey(provider, accountId);
       if (this.logins.has(key)) return { started: true };
@@ -7443,7 +7447,7 @@ export class App {
       timer.unref?.();
       this.emit({ type: 'auth.progress', provider, accountId, state: 'started' });
       void p
-        .login()
+        .login(target)
         .then(async () => {
           if (!waiting) return;
           waiting = false;
