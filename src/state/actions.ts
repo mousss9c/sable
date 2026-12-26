@@ -876,8 +876,6 @@ export function backdropImageBlob(id: string): Promise<Blob> {
 
 // Account id optional everywhere: absent means the agent's built-in default account.
 export const login = (provider: ProviderId, accountId?: string) => bridge.call('auth.login', { provider, accountId }).catch(fail);
-/** Opens OpenCode's own OpenRouter connection dialog in a terminal; Sable never sees or stores the key. */
-export const connectOpenRouter = () => bridge.call('auth.login', { provider: 'opencode', target: 'openrouter' }).catch(fail);
 export const cancelLogin = (provider: ProviderId, accountId?: string) => bridge.call('auth.cancel', { provider, accountId }).catch(fail);
 /** The code a browser showed instead of returning to Sable: finishes the sign-in in progress. */
 export const submitLoginCode = (provider: ProviderId, accountId: string | undefined, code: string) =>

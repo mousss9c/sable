@@ -10,6 +10,7 @@ import type { DemoProvider } from '../providers/demo';
 import { codexWindowLabel } from '../providers/codex-map';
 import { demoLimitSamples, demoUsage, type DemoLimitProfile } from '../providers/demo-catalog';
 import { LimitsBook } from './limits';
+import { openRouterCodexHome } from '../openrouter/paths';
 
 /**
  * Local token usage, read-only, from the transcripts the agents keep on disk:
@@ -131,7 +132,8 @@ export function transcriptSources(provider: ProviderId, accountId: string, accou
     const dir = accountDir ?? env.CLAUDE_CONFIG_DIR ?? path.join(home, '.claude');
     return [{ provider, accountId, format: 'claude', dir: path.join(dir, 'projects') }];
   }
-  if (provider === 'codex') {
+  if (provider === 'codex' || provider === 'openrouter') {
+    if (provider === 'openrouter' && !accountDir) return [];
     const dir = accountDir ?? env.CODEX_HOME ?? path.join(home, '.codex');
     return [
       { provider, accountId, format: 'codex', dir: path.join(dir, 'sessions') },
@@ -762,7 +764,13 @@ export function registerUsage(app: App, opts: { home?: string; sources?: () => U
     opts.sources ??
     (() =>
       accounts().flatMap(({ provider, accountId }) =>
-        transcriptSources(provider, accountId, accountId === DEFAULT_ACCOUNT ? undefined : app.accountDir(provider, accountId), opts.home, opts.home ? {} : process.env),
+        transcriptSources(
+          provider,
+          accountId,
+          provider === 'openrouter' ? openRouterCodexHome(app.store.dir) : accountId === DEFAULT_ACCOUNT ? undefined : app.accountDir(provider, accountId),
+          opts.home,
+          opts.home ? {} : process.env,
+        ),
       ));
 
   const demoProfile = (accountId: string): DemoLimitProfile | undefined => {

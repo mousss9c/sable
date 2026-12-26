@@ -16,6 +16,11 @@ function locations(cwd: string, provider: ProviderId, home: string): Omit<Memory
       { path: path.join(dir, 'AGENTS.md'), scope: 'project' },
     ];
   }
+  if (provider === 'openrouter') {
+    // OpenRouter runs in an isolated Codex home; its instructions are the project's AGENTS.md only,
+    // never another agent's personal files.
+    return [{ path: path.join(dir, 'AGENTS.md'), scope: 'project' }];
+  }
   if (provider === 'opencode') {
     return [
       { path: path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'opencode', 'AGENTS.md'), scope: 'user' },

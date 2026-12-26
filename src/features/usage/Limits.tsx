@@ -242,12 +242,28 @@ export function LimitsBody({
         )}
       </p>
     );
-  if (report?.planLimits === false || (!limits.length && isApiKey(account.auth))) return <p className="ulw-msg">No plan limits on this account</p>;
+  const extras = !!(report?.extra || report?.credits);
+  if (report?.planLimits === false || (!limits.length && isApiKey(account.auth))) {
+    if (!extras) return <p className="ulw-msg">No plan limits on this account</p>;
+    return (
+      <div className="ulw-list" data-compact={compact || undefined}>
+        <Extra report={report} now={now} />
+        {children}
+      </div>
+    );
+  }
   if (limits.length)
     return (
       <WindowList provider={provider} accountId={account.id} report={report} limits={limits} now={now} compact={compact}>
         {children}
       </WindowList>
+    );
+  if (extras)
+    return (
+      <div className="ulw-list" data-compact={compact || undefined}>
+        <Extra report={report} now={now} />
+        {children}
+      </div>
     );
   if (pending) return <LineSkeleton compact={compact} />;
   // Nothing to read on demand: the agent reports its limits while it works.
@@ -324,7 +340,7 @@ export function CreditsSetting({ provider, accountId, name, className }: { provi
   const report = useLimitsReport(provider, accountId);
   const key = `${provider}:${accountId}`;
   const on = useStore((s) => !!s.settings.creditsAtLimit?.[key]);
-  if (!offersCredits(report)) return null;
+  if (provider === 'openrouter' || !offersCredits(report)) return null;
   const label = name ? `Use credits at a limit: ${name}` : 'Use credits at a limit';
   const url = BILLING[provider];
   return (
@@ -355,7 +371,7 @@ export function CreditsSetting({ provider, accountId, name, className }: { provi
 function CreditsList({ refs }: { refs: AccountRef[] }) {
   const reports = useStore((s) => s.limitReports);
   const chosen = useStore((s) => s.settings.creditsAtLimit);
-  const rows = refs.filter((r) => r.info?.installed && r.account.auth.loggedIn && offersCredits(reports[accountKey(r.provider, r.account.id)]));
+  const rows = refs.filter((r) => r.provider !== 'openrouter' && r.info?.installed && r.account.auth.loggedIn && offersCredits(reports[accountKey(r.provider, r.account.id)]));
   if (!rows.length) return null;
   const agents = [...new Set(rows.map((r) => r.provider))];
   const links = agents.filter((p) => BILLING[p]);

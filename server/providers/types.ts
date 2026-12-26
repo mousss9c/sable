@@ -32,6 +32,8 @@ export interface AccountContext {
 }
 
 export interface ProviderContext {
+  /** Sable's own data folder for this app (`store.dir`), where OpenRouter keeps its encrypted key and isolated Codex home. */
+  home?: string;
   journal?: import('../core/auth-journal').AuthJournal;
   closing?: () => boolean;
   dormant?: (provider: ProviderId) => boolean;

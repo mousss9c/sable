@@ -16,7 +16,7 @@ import { Icon } from '@m/ui/icons';
 import { PROVIDER_NAME, ProviderMark, ProviderName } from '@m/ui/marks';
 import { Pull } from '@m/ui/Pull';
 
-const AGENTS: ProviderId[] = ['claude', 'codex', 'opencode', 'demo'];
+const AGENTS: ProviderId[] = ['claude', 'codex', 'openrouter', 'opencode', 'demo'];
 /** Limits read longer ago than this say when ("As of 14:02"), and are read again as the screen opens. */
 const STALE_MS = 15 * 60_000;
 

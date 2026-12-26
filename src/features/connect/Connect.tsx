@@ -113,7 +113,13 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
         accounts[0] && <AccountRow provider={provider} account={accounts[0]} multi={false} primary={accounts[0].id === firstOut} compact={compact} mark={mark} heading={name} />
       )}
 
-      {!compact && info?.installed && provider !== 'opencode' && !isCliAgent(provider) && (
+      {provider === 'openrouter' && info?.installed && (
+        <div className="acc-install">
+          <span className="acc-install-label">OpenRouter uses its own OAuth sign-in and runs on your installed Codex CLI in an isolated folder. Your Codex account and settings stay separate.</span>
+        </div>
+      )}
+
+      {!compact && info?.installed && provider !== 'opencode' && provider !== 'openrouter' && !isCliAgent(provider) && (
         <button type="button" className="acc-add" onClick={() => openAddAccount(provider)}>
           <Icon name="plus" size={14} />
           Add account
@@ -160,7 +166,7 @@ function AgentState({ provider, mark, phase, check }: { provider: ProviderId; ma
       <AutoHeight>
         {phase === 'missing' && cmd && (
           <div className="acc-install">
-            <span className="acc-install-label">Install it, then check again</span>
+            <span className="acc-install-label">{provider === 'openrouter' ? 'Install Codex CLI, OpenRouter’s engine, then check again' : 'Install it, then check again'}</span>
             <div className="acc-cmd well">
               <code className="truncate">{cmd}</code>
               <CopyButton text={cmd} label="Copy install command" />
@@ -416,7 +422,7 @@ function AccountRow({
                   Refresh
                 </MenuItem>
               )}
-              {signedIn && (provider === 'claude' || provider === 'codex') && (
+              {signedIn && (provider === 'claude' || provider === 'codex' || provider === 'openrouter') && (
                 <MenuItem icon="sign-in" onSelect={signIn}>Sign in again</MenuItem>
               )}
               {provider !== 'opencode' && (

@@ -17,7 +17,7 @@ import { readAll } from './Limits';
 import { meterWindow, phoneModelInUse } from '@m/lib/account-order';
 import { heldWhen, mayCancelMove, moveOffer, moveReadOnly, waitingMove } from '@m/lib/chat-rules';
 
-const AGENTS: ProviderId[] = ['claude', 'codex', 'opencode', 'demo'];
+const AGENTS: ProviderId[] = ['claude', 'codex', 'openrouter', 'opencode', 'demo'];
 /** How many of an account's chats are listed under it before "and N more". */
 const SHOWN = 4;
 const toast = (text: string, level: 'info' | 'success' | 'error' = 'info') => setState({ toast: { text, level, at: Date.now() } });

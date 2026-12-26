@@ -11,7 +11,7 @@ export function webSteerRefusal(app: App, sessionId: unknown) {
   if (app.changingMode(rt.id)) return 'Wait for the desktop to finish changing this chat’s mode.';
   // The adapter does not attest which policy reached the native turn, including starts
   // in flight and review/compact. Its pending mode applies to a future turn.
-  if (rt.meta.provider === 'codex') return 'Codex has not confirmed the effective turn policy. Use the desktop.';
+  if (rt.meta.provider === 'codex' || rt.meta.provider === 'openrouter') return 'Codex has not confirmed the effective turn policy. Use the desktop.';
   // The current catalog can be absent while a restored chat loads. The built-in danger IDs still count.
   for (const mode of [rt.meta.mode, rt.workMode]) {
     if (['bypassPermissions', 'full-access', 'allow-all'].includes(mode) || rt.caps?.modes.some(m => m.id === mode && m.tone === 'danger'))

@@ -5,7 +5,7 @@ import { compact } from './aggregate';
 import { usedPercent } from './words';
 
 /** Providers whose usage is shown outside the plan-limit table. */
-export const OTHER_PROVIDERS: MarkProviderId[] = ['antigravity', 'grok', 'mistral', 'opencode', 'openrouter'];
+export const OTHER_PROVIDERS: MarkProviderId[] = ['antigravity', 'grok', 'mistral', 'opencode'];
 
 export const NO_USAGE = 'Non communiqué';
 
@@ -17,9 +17,6 @@ export function markName(provider: MarkProviderId): string {
 export function sessionTokens(sessions: Record<string, SessionMeta>, provider: MarkProviderId): number {
   let total = 0;
   for (const s of Object.values(sessions)) {
-    // OpenRouter is a route inside OpenCode: Sable's session total is kept under OpenCode so a
-    // session that switched models is never attributed to OpenRouter by guesswork.
-    if (provider === 'openrouter') continue;
     if (provider === 'opencode' && s.provider !== 'opencode') continue;
     if (provider !== 'opencode' && s.provider !== provider) continue;
     total += (s.usage?.inputTokens ?? 0) + (s.usage?.outputTokens ?? 0);
@@ -43,6 +40,7 @@ export function usageLine(provider: MarkProviderId, report: LimitsReport | undef
   }
   const ex = report?.extra;
   if (ex?.balance !== undefined && ex.balance > 0) parts.push(`${(ex.balance / 100).toLocaleString('en-US', { style: 'currency', currency: ex.currency || 'USD' })} left`);
+  else if (ex?.used !== undefined && ex.used > 0) parts.push(`${(ex.used / 100).toLocaleString('en-US', { style: 'currency', currency: ex.currency || 'USD' })} used`);
   const cr = report?.credits;
   if (cr?.balance) parts.push(`${cr.balance} credits`);
   if (tokens > 0) parts.push(compactLimits ? `${compact(tokens)} tokens` : `${compact(tokens)} tokens in Sable sessions`);
@@ -51,7 +49,6 @@ export function usageLine(provider: MarkProviderId, report: LimitsReport | undef
 
 export function providerHelp(provider: MarkProviderId, installed: boolean, report: LimitsReport | undefined, tokens: number): string {
   if (!installed) return 'Not installed on this computer';
-  if (provider === 'openrouter') return 'Via OpenCode. Sable does not read OpenRouter balances.';
   if (provider === 'opencode' && realLimits(provider, report).length) return 'OpenCode Go limits reported by the CLI';
   if (tokens > 0) return 'Tokens recorded by Sable from the agent’s own turn usage';
   return 'The tool reports no limits, balance or token usage to Sable';

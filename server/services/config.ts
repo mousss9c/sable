@@ -308,6 +308,7 @@ export async function configRead(provider: ProviderId, cwd: string | undefined, 
   const home = opts.home ?? os.homedir();
   const dir = cwd ? path.resolve(cwd) : undefined;
   if (isCliAgent(provider)) return [];
+  if (provider === 'openrouter') return [];
   if (provider === 'demo') return demoFiles(home, dir);
   if (provider === 'opencode') return (await openCodeConfig(home, dir, opts.home ? {} : process.env)).files;
   if (provider === 'codex') {

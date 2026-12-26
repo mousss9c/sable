@@ -27,10 +27,9 @@ export function OtherProvidersUsage() {
   const rows = useMemo(
     () =>
       OTHER_PROVIDERS.map((provider) => {
-        const installed = provider === 'openrouter' ? !!providers.opencode?.installed : !!providers[provider]?.installed;
-        // A single OpenCode row carries the tokens; OpenRouter stays Non communiqué unless its service reports data.
-        const tokens = provider === 'openrouter' ? 0 : sessionTokens(sessions, provider);
-        const report = provider === 'openrouter' ? undefined : reports[accountKey(provider, 'default')];
+        const installed = !!providers[provider]?.installed;
+        const tokens = sessionTokens(sessions, provider);
+        const report = reports[accountKey(provider, 'default')];
         return { provider, installed, tokens, report, text: usageLine(provider, report, tokens, now), help: providerHelp(provider, installed, report, tokens) };
       }),
     [providers, reports, sessions, now],

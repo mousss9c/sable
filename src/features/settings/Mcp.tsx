@@ -84,7 +84,9 @@ export function Mcp() {
 
       <p className="set-foot-note">
         Servers are configured in the agent's own config:{' '}
-        {provider === 'codex' ? (
+        {provider === 'openrouter' ? (
+          'OpenRouter runs on an isolated Codex configuration managed by Sable.'
+        ) : provider === 'codex' ? (
           <CodeChip text="~/.codex/config.toml" />
         ) : provider === 'claude' ? (
           <>

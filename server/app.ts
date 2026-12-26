@@ -1105,6 +1105,7 @@ export class App {
 
   private contextFor(accountId: string, dir?: string): ProviderContext {
     return {
+      home: this.store.dir,
       log: this.log,
       emit: (e) => this.fromProvider(accountId, e),
       openConsole: this.openConsole,
@@ -2392,7 +2393,7 @@ export class App {
     const stops = this.stopsOf(rt);
     await this.lanes.ready(rt);
     if (this.stopsOf(rt) === stops && !rt.items.some((i) => i.type === 'user')) {
-      if (rt.meta.provider === 'claude' || rt.meta.provider === 'codex') await this.firstWord(undefined, FIRST_WORD_WAIT_MS);
+      if (rt.meta.provider === 'claude' || rt.meta.provider === 'codex' || rt.meta.provider === 'openrouter') await this.firstWord(undefined, FIRST_WORD_WAIT_MS);
       await this.lanes.beforeFirstSend(rt, text);
     }
     still(ctx);
@@ -2894,7 +2895,7 @@ export class App {
       const check = () => {
         if (reports && Date.now() >= deadline) recheck();
         const draining = !offered && running && isAcpAgent(rt.meta.provider);
-        if (!ready(draining ? 0 : 1, admitted && (rt.meta.provider === 'codex' || isAcpAgent(rt.meta.provider)), draining)) recheck();
+        if (!ready(draining ? 0 : 1, admitted && (rt.meta.provider === 'codex' || rt.meta.provider === 'openrouter' || isAcpAgent(rt.meta.provider)), draining)) recheck();
         admitted = true;
       };
       await within(this.sendWithHandover(rt, handle, { type: 'user', id: randomUUID(), ts: now, state: 'sent', text: reports ? DELEGATE_REPORT : RESUME_LOST }, check, false, read => {
@@ -3106,7 +3107,7 @@ export class App {
     const card = rt.get<UserItem>(item.id);
     if (card && card !== item && isLight(card)) this.store.promote(rt.id, card);
     if (card?.heldAtLimit && card.text === item.text) rt.patch<UserItem>(card.id, { heldAtLimit: undefined });
-    if (card?.type === 'user' && card.text === item.text && !card.until && (isAcpAgent(rt.meta.provider) || rt.meta.provider === 'codex')) {
+    if (card?.type === 'user' && card.text === item.text && !card.until && (isAcpAgent(rt.meta.provider) || rt.meta.provider === 'codex' || rt.meta.provider === 'openrouter')) {
       rt.patch<UserItem>(card.id, { state: 'queued', awaitingNativeReceipt: true });
       await rt.persistInput?.();
       maySend();
@@ -3218,7 +3219,7 @@ export class App {
     const resent = this.resendNotes.get(item.id);
     if (resent) blocks.unshift(resentNote(resent));
     if (blocks.length) out.item = { ...out.item, text: [out.item.text, ...blocks].join('\n\n') };
-    const confirms = rt.meta.provider === 'claude' || rt.meta.provider === 'codex' || (isAcpAgent(rt.meta.provider) && (!!out.count || reports.length > 0));
+    const confirms = rt.meta.provider === 'claude' || rt.meta.provider === 'codex' || rt.meta.provider === 'openrouter' || (isAcpAgent(rt.meta.provider) && (!!out.count || reports.length > 0));
     // Where the wake stood: a limit that refuses its turn before the agent did anything means no model read the reports.
     const mark = reportWake && reports.length ? rt.items.findLast((i) => !i.parentId)?.id : undefined;
     const wakeEntry: { ids: string[]; mark: string; refused?: boolean } | undefined = mark ? { ids: [...reports], mark } : undefined;
@@ -7325,7 +7326,7 @@ export class App {
     const laneReady = this.lanes.atStart(rt, p.title ?? p.chat?.text);
     // A fresh Codex thread fixes its tools at thread/start. While the agents are
     // still checking in, let the first send open it through ensureHandle.
-    if (findingAgents && p.provider === 'codex' && !p.resume && !extra.fork) {
+    if (findingAgents && (p.provider === 'codex' || p.provider === 'openrouter') && !p.resume && !extra.fork) {
       const ready = laneReady.then(() => { if (!rt.turnActive) rt.update({ status: 'idle' }); });
       this.opening.set(rt.id, ready);
       void ready.catch(err => rt.update({ status: 'error', lastError: String(err) })).finally(() => {
@@ -8393,7 +8394,7 @@ export class App {
       }
       if (!resume) {
         const detail = 'It starts with a summary of the conversation up to there';
-        if ((m.provider === 'claude' || m.provider === 'codex') && m.providerSessionId) {
+        if ((m.provider === 'claude' || m.provider === 'codex' || m.provider === 'openrouter') && m.providerSessionId) {
           throw new Error('This fork cannot keep the agent conversation. Continue from a summary of the conversation up to there.');
         }
         this.emit({ type: 'toast', level: 'info', text: detail });

@@ -47,6 +47,7 @@ const PALETTES: Record<Palette, [RGB, RGB, RGB]> = {
 
 export const paletteFor = (p: ProviderId | undefined, model?: string): Palette => {
   if (p === 'codex') return 'iris';
+  if (p === 'openrouter') return 'lime';
   if (p === 'demo') return 'mint';
   if (p === 'opencode') return isOpenRouterModel('opencode', { id: model }) ? 'lime' : 'sand';
   if (p === 'antigravity') return 'mauve';

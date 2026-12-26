@@ -84,7 +84,7 @@ export function AccountSwitcher() {
 
   const reports = useStore((s) => s.limitReports);
   const agents = accountAgents(providers, (id) => reports[accountKey(id, DEFAULT_ACCOUNT)]?.planLimits === true);
-  const otherAgents = OTHER_PROVIDERS.filter((p) => p === 'openrouter' || !agents.includes(p));
+  const otherAgents = OTHER_PROVIDERS.filter((p) => !agents.includes(p));
   const signedIn = agents.filter((id) => accountsOf(providers[id]).some((a) => a.auth.loggedIn));
   const focus: ProviderId = signedIn.includes(active) || agents.includes(active) ? active : (signedIn[0] ?? agents[0] ?? active);
   const list = accountsOf(providers[focus]);
@@ -211,17 +211,13 @@ export function AccountSwitcher() {
             now={now}
             onFocusRow={() => setPeek(null)}
             onSelect={(p) => {
-              if (p === 'openrouter') {
-                openSettings('accounts');
-                return;
-              }
               if (mayCall('app.setSettings')) useStore.getState().setUi({ homeProvider: p });
               setOpen(false);
             }}
           />
           {/* Accounts are added and managed on the desktop (src/lib/remote.ts). */}
           {mayCall('account.add') && <RM.Separator className="menu-sep" />}
-          {mayCall('account.add') && <RM.Item className="menu-item" onFocus={() => setPeek(null)} onSelect={() => openAddAccount(agents.length > 1 ? undefined : focus)}>
+          {mayCall('account.add') && <RM.Item className="menu-item" onFocus={() => setPeek(null)} onSelect={() => openAddAccount(agents.length > 1 || focus === 'openrouter' ? undefined : focus)}>
             <span className="acs-check-col" aria-hidden>
               <Icon name="plus" size={15} />
             </span>
@@ -278,15 +274,15 @@ function pick(provider: ProviderId, a: AccountInfo, chat: ChatPick | undefined) 
 }
 
 /** Other providers in the bottom-left menu: mounted with the menu, reads session tokens only while open. */
-function OtherAccountsRows({ agents, now, onFocusRow, onSelect }: { agents: ProviderId[]; now: number; onFocusRow: () => void; onSelect: (p: ProviderId | 'openrouter') => void }) {
+function OtherAccountsRows({ agents, now, onFocusRow, onSelect }: { agents: ProviderId[]; now: number; onFocusRow: () => void; onSelect: (p: ProviderId) => void }) {
   const reports = useStore((s) => s.limitReports);
   const sessions = useStore((s) => s.sessions);
-  const others = OTHER_PROVIDERS.filter((p) => p === 'openrouter' || !agents.includes(p));
+  const others = OTHER_PROVIDERS.filter((p) => !agents.includes(p));
   if (!others.length) return null;
   return (
     <RM.Group className="acs-group">
       {others.map((p) => {
-        const report = p === 'openrouter' ? undefined : reports[accountKey(p, DEFAULT_ACCOUNT)];
+        const report = reports[accountKey(p, DEFAULT_ACCOUNT)];
         const text = menuUsage(p, report, now, sessionTokens(sessions, p));
         return (
           <RM.Item
@@ -297,7 +293,7 @@ function OtherAccountsRows({ agents, now, onFocusRow, onSelect }: { agents: Prov
             onSelect={() => onSelect(p)}
           >
             <ProviderMark provider={p} size={14} className="acs-mark" />
-            <span className="acs-name truncate">{p === 'openrouter' ? 'OpenRouter' : <ProviderName provider={p} />}</span>
+            <span className="acs-name truncate"><ProviderName provider={p} /></span>
             <span className="acs-tail">
               <span className="acs-none">{text}</span>
             </span>

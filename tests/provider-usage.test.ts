@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { LimitsReport, SessionMeta } from '@shared/protocol';
-import { markName, menuUsage, NO_USAGE, realLimits, sessionTokens, usageLine } from '../src/features/usage/providers';
+import { markName, menuUsage, NO_USAGE, OTHER_PROVIDERS as OTHER_PROVIDERS_LIST, realLimits, sessionTokens, usageLine } from '../src/features/usage/providers';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const now = 1_800_000_000_000;
@@ -13,8 +13,9 @@ const session = (provider: SessionMeta['provider'], model: string, input: number
 });
 
 describe('provider usage rows', () => {
-  it('lists the five added providers with OpenRouter as its own entry', () => {
+  it('keeps OpenRouter as its own provider, outside the other added providers list', () => {
     expect(markName('openrouter')).toBe('OpenRouter');
+    expect(OTHER_PROVIDERS_LIST).not.toContain('openrouter');
     expect(markName('opencode')).toBe('OpenCode');
     expect(markName('antigravity')).toBe('Antigravity');
   });
@@ -43,10 +44,11 @@ describe('provider usage rows', () => {
       b: session('opencode', 'openai/x', 100, 20),
       c: session('opencode', 'openrouter/x', 999, 1),
       d: session('antigravity', 'antigravity-model', 10, 5),
+      e: session('openrouter', 'openai/gpt-6', 300, 100),
     };
     expect(sessionTokens(sessions, 'grok')).toBe(1500);
     expect(sessionTokens(sessions, 'opencode')).toBe(1120);
-    expect(sessionTokens(sessions, 'openrouter')).toBe(0);
+    expect(sessionTokens(sessions, 'openrouter')).toBe(400);
     expect(usageLine('grok', undefined, 1500, now)).toBe('1.5k tokens in Sable sessions');
     expect(usageLine('grok', undefined, 0, now)).toBe(NO_USAGE);
   });

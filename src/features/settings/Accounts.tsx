@@ -11,7 +11,6 @@ import { CreditsSetting } from '@/features/usage/Limits';
 import { accountName } from '@/state/hooks';
 import { AccountCaps } from '@/features/accounts/Caps';
 import { ProviderName } from '@/art/Logo';
-import { OpenRouterConnect } from '@/features/connect/OpenRouterConnect';
 import '@/features/accounts/accounts.css';
 
 export function Accounts() {
@@ -43,7 +42,6 @@ export function Accounts() {
         {order.map((id) => (
           <ConnectCard key={id} provider={id} />
         ))}
-        <OpenRouterConnect />
       </div>
       {!!optional.length && (
         <details className="card set-card">
@@ -115,7 +113,7 @@ export function Accounts() {
       )}
       <p className="set-foot-note">
         <Icon name="lock" size={14} />
-        <span>You sign in through each agent's own CLI in your browser: Sable never sees passwords or tokens. Each account keeps its own settings and history.</span>
+        <span>Claude Code and Codex sign in through their own CLI in your browser. OpenRouter signs in with its own OAuth and keeps its key encrypted in the system keychain. Each account keeps its own settings and history.</span>
       </p>
     </div>
   );

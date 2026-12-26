@@ -14,6 +14,7 @@ export function planLabel(auth: AuthState | undefined): string | undefined {
   if (method === 'apikey' || method === 'console' || method === 'api') return 'API key';
   // An agent that runs on this computer has no subscription to name.
   if (method === 'local') return undefined;
+  if (method === 'openrouter') return undefined;
   // OpenCode names the integration it is signed in to, or says it runs on free models.
   if (method === 'free') return 'Free models';
   if (method === 'account' && auth.plan) return auth.plan;
@@ -90,7 +91,7 @@ export const needsAccount = (info: ProviderInfo | undefined) => !!info && !(info
 
 /** Every agent the bridge reports that has an account to connect: Claude Code and Codex first, then any others. */
 export function connectableAgents(providers: Partial<Record<ProviderId, ProviderInfo>>): ProviderId[] {
-  const known: ProviderId[] = ['claude', 'codex'];
+  const known: ProviderId[] = ['claude', 'codex', 'openrouter'];
   const others = (Object.keys(providers) as ProviderId[]).filter((id) => !known.includes(id) && providers[id]?.installed && needsAccount(providers[id]));
   return [...known, ...others];
 }
@@ -99,6 +100,7 @@ export function connectableAgents(providers: Partial<Record<ProviderId, Provider
 export const INSTALL: Partial<Record<ProviderId, string>> = {
   claude: 'npm install -g @anthropic-ai/claude-code',
   codex: 'npm install -g @openai/codex',
+  openrouter: 'npm install -g @openai/codex',
   opencode: 'curl -fsSL https://opencode.ai/v2/install | bash',
   ...Object.fromEntries(cliAgents.map(id => [id, CLI_AGENTS[id].install])),
 };

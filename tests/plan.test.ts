@@ -28,14 +28,15 @@ describe('planLabel', () => {
     expect(planLabel({ loggedIn: false, plan: 'max' })).toBeUndefined();
     expect(planLabel(auth('Whatever', 'local'))).toBeUndefined();
     expect(planLabel(undefined)).toBeUndefined();
+    expect(planLabel(auth(undefined, 'openrouter'))).toBeUndefined();
   });
 });
 
 describe('connectableAgents', () => {
   it('lists Claude Code and Codex first, then reported agents that need an account', () => {
     const p = (id: string, method?: string) => ({ id, name: id, installed: true, auth: { loggedIn: true, method } }) as unknown as ProviderInfo;
-    expect(connectableAgents({ demo: p('demo', 'local') })).toEqual(['claude', 'codex']);
-    expect(connectableAgents({ codex: p('codex'), claude: p('claude') })).toEqual(['claude', 'codex']);
+    expect(connectableAgents({ demo: p('demo', 'local') })).toEqual(['claude', 'codex', 'openrouter']);
+    expect(connectableAgents({ codex: p('codex'), claude: p('claude') })).toEqual(['claude', 'codex', 'openrouter']);
   });
 });
 

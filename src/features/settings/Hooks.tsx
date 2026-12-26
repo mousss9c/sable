@@ -30,7 +30,7 @@ export function Hooks() {
       <div className="set-toolbar">
         <ProviderPicker id="set-hooks-provider" value={provider} onChange={setProvider} />
         <span className="grow" />
-        {!isCliAgent(provider) && provider !== 'codex' && provider !== 'opencode' && <Scope cwd={cwd} />}
+        {!isCliAgent(provider) && provider !== 'codex' && provider !== 'openrouter' && provider !== 'opencode' && <Scope cwd={cwd} />}
       </div>
       {isCliAgent(provider) ? (
         <Empty>Manage any hooks in the CLI’s own configuration.</Empty>
@@ -42,7 +42,7 @@ export function Hooks() {
             </span>
           </Empty>
         </div>
-      ) : provider === 'codex' ? (
+      ) : provider === 'codex' || provider === 'openrouter' ? (
         <div className="card set-card">
           <Empty>
             <span>

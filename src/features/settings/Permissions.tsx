@@ -57,7 +57,7 @@ export function Permissions() {
 
 function Rules({ provider, cwd }: { provider: ProviderId; cwd: string | null }) {
   const { files, error } = useAgentConfig(provider, cwd);
-  const aside = provider !== 'codex' ? <Scope cwd={cwd} /> : undefined;
+  const aside = provider !== 'codex' && provider !== 'openrouter' ? <Scope cwd={cwd} /> : undefined;
 
   return (
     <>
@@ -73,7 +73,7 @@ function Rules({ provider, cwd }: { provider: ProviderId; cwd: string | null }) 
           <>
             Read-only. Edit the files by hand, or run <CodeChip text="/permissions" copy={false} /> in a Claude Code terminal session. The most specific file wins, and deny beats allow.
           </>
-        ) : provider === 'codex' ? (
+        ) : provider === 'codex' || provider === 'openrouter' ? (
           <>
             Read-only. Set <CodeChip text="approval_policy" copy={false} /> and <CodeChip text="sandbox_mode" copy={false} /> in the file to change what Codex may do without asking.
           </>

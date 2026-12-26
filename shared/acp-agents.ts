@@ -24,9 +24,9 @@ export function isCliAgent(id: unknown): id is CliAgent {
 }
 export const isAcpAgent = (id: string) => id === 'opencode' || isCliAgent(id);
 
-export const agentOrder = ['claude', 'codex', 'opencode', ...cliAgents] as const;
+export const agentOrder = ['claude', 'codex', 'openrouter', 'opencode', ...cliAgents] as const;
 export const providerOrder = [...agentOrder, 'demo'] as const;
 export const providerNames = {
-  claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', demo: 'Demo',
+  claude: 'Claude Code', codex: 'Codex', openrouter: 'OpenRouter', opencode: 'OpenCode', demo: 'Demo',
   grok: CLI_AGENTS.grok.name, antigravity: CLI_AGENTS.antigravity.name, mistral: CLI_AGENTS.mistral.name,
 };

@@ -157,7 +157,7 @@ const IDLE_STOP_MS = 3 * 60_000;
 const LAST_SESSION_STOP_MS = 45_000;
 
 /** Slash commands handled by CodexSession.send(). Keep in sync with runCommand(). */
-const COMMANDS: CommandInfo[] = [
+export const COMMANDS: CommandInfo[] = [
   { name: 'compact', description: 'Summarize the conversation to free up context', kind: 'builtin' },
   {
     name: 'review',
@@ -272,8 +272,8 @@ const BROWSER_NAMESPACE_DESCRIPTION = "Tools that work the page open in Sable's 
 const ASKS = new Set(['item/commandExecution/requestApproval', 'item/fileChange/requestApproval', 'item/permissions/requestApproval', 'execCommandApproval', 'applyPatchApproval']);
 
 export class CodexProvider implements Provider {
-  readonly id = 'codex' as const;
-  readonly name = 'Codex';
+  readonly id: ProviderId = 'codex';
+  readonly name: string = 'Codex';
 
   /** threadId → session */
   readonly sessions = new Map<string, CodexSession>();
@@ -338,6 +338,11 @@ export class CodexProvider implements Provider {
   /** The CODEX_HOME this account's Codex uses: its own, the user's CODEX_HOME, or ~/.codex. */
   configHome(): string {
     return this.env?.CODEX_HOME ?? process.env.CODEX_HOME ?? path.join(homedir(), '.codex');
+  }
+
+  /** The environment of this provider's next Codex process. Subclasses (OpenRouter) add their own. */
+  protected envForProcess(): Record<string, string> | undefined {
+    return this.env;
   }
 
   async delegateReceipts(session: string, _cwd: string, _after: string | undefined, wanted: WantedReceipts, signal = AbortSignal.timeout(3000)) {
@@ -450,7 +455,7 @@ export class CodexProvider implements Provider {
     this.armIdle();
     if (!this.starting) {
       // Experimental API: remote control lives there (the rest of the protocol is unchanged).
-      this.starting = CodexRpc.start({ log: this.ctx.log, clientVersion: CLIENT_VERSION, env: this.env, experimental: true, spawned: this.delegateOwner ? rpc => { this.spawnedDelegate = rpc; } : undefined, folder: gateKey(this.id, this.configHome()), owner: this.rpcOwner, scope: this.scope(reason), closing: () => this.disposed || !!this.ctx.closing?.() })
+      this.starting = CodexRpc.start({ log: this.ctx.log, clientVersion: CLIENT_VERSION, env: this.envForProcess(), experimental: true, spawned: this.delegateOwner ? rpc => { this.spawnedDelegate = rpc; } : undefined, folder: gateKey(this.id, this.configHome()), owner: this.rpcOwner, scope: this.scope(reason), closing: () => this.disposed || !!this.ctx.closing?.() })
         .then(async (rpc) => {
           if (this.disposed) {
             if (this.delegateOwner) await this.stopDelegateRpc(rpc, true);
@@ -532,7 +537,7 @@ export class CodexProvider implements Provider {
         const prev = this.snapshots.get(key);
         // Sparse update: merge over the last full read.
         this.snapshots.set(key, { ...prev, ...snap, primary: snap.primary ?? prev?.primary ?? null, secondary: snap.secondary ?? prev?.secondary ?? null });
-        this.ctx.emit({ type: 'limits.updated', provider: 'codex', limits: mapLimits([...this.snapshots.values()]), meta: limitsMeta([...this.snapshots.values()]) });
+        this.ctx.emit({ type: 'limits.updated', provider: this.id, limits: mapLimits([...this.snapshots.values()]), meta: limitsMeta([...this.snapshots.values()]) });
         return;
       }
       default: {
@@ -666,9 +671,9 @@ export class CodexProvider implements Provider {
 
   // ── info & auth ──
 
-  private version(force: boolean): Promise<{ installed: boolean; version?: string; problem?: string }> {
+  protected version(force: boolean): Promise<{ installed: boolean; version?: string; problem?: string }> {
     if (this.versionCache?.installed || (this.versionCache && !force)) return Promise.resolve(this.versionCache);
-    const cmd = resolveCodexCommand(['--version'], this.env);
+    const cmd = resolveCodexCommand(['--version'], this.envForProcess());
     const scope = this.scope('version');
     const key = gateKey(this.id, this.configHome());
     return authGate.run(key, () => new Promise<NonNullable<typeof this.versionCache>>((resolve) => {
@@ -773,7 +778,7 @@ export class CodexProvider implements Provider {
     });
     this.ctx.emit({
       type: 'auth.progress',
-      provider: 'codex',
+      provider: this.id,
       state: 'url',
       url,
       message: r.type === 'chatgptDeviceCode' ? `Enter code ${r.userCode}` : 'Sign in with ChatGPT in your browser',
@@ -823,10 +828,22 @@ export class CodexProvider implements Provider {
   async logout(): Promise<void> {
     const rpc = await this.client('logout');
     await rpc.request('account/logout', undefined, 20_000);
+    await this.resetEngineForSignOut();
+  }
+
+  /** Drops the current Codex process and caches after a credential change (OpenRouter's sign-out). */
+  protected async resetEngineForSignOut(): Promise<void> {
     this.signInGeneration++;
+    this.loginGeneration++;
     this.loginInfoUntil = 0;
-    this.lastAuth = { loggedIn: false };
+    this.lastAuth = undefined;
     this.capsCache.clear();
+    this.snapshots.clear();
+    this.limitsAt = 0;
+    this.limitsPrimed = false;
+    const rpc = this.rpc;
+    this.rpc = null;
+    if (rpc) await rpc.close(undefined, 'quit').catch(() => {});
   }
 
   // ── remote control (one per app-server process, shared by its sessions) ──
@@ -1121,7 +1138,7 @@ export class CodexProvider implements Provider {
           entry.caps = entry.caps.then((c) => ({ ...c, mcpServers: list, features: { ...c.features, ...features } }));
           // The home composer asked before this slow inventory finished: tell it.
           void entry.caps.then(caps => {
-            if (generation === this.signInGeneration) this.ctx.emit({ type: 'caps.updated', provider: 'codex', cwd: cwd || undefined, caps });
+            if (generation === this.signInGeneration) this.ctx.emit({ type: 'caps.updated', provider: this.id, cwd: cwd || undefined, caps });
           }).catch(() => {});
         }
         for (const s of this.sessions.values()) s.updateMcp(list);
@@ -1171,7 +1188,7 @@ export class CodexProvider implements Provider {
       const snaps = [...this.snapshots.values()];
       const limits = mapLimits(snaps);
       const resets = resetsMeta(r.rateLimitResetCredits, limits);
-      this.ctx.emit({ type: 'limits.updated', provider: 'codex', limits, meta: { ...limitsMeta(snaps), ...(resets ? { resets } : {}) } });
+      this.ctx.emit({ type: 'limits.updated', provider: this.id, limits, meta: { ...limitsMeta(snaps), ...(resets ? { resets } : {}) } });
       return limits;
     })().finally(() => {
       if (this.limitsRun === run) this.limitsRun = undefined;

@@ -24,7 +24,8 @@ export function AddAccountDialog() {
   const open = useAddAccount((s) => s.open);
   const wanted = useAddAccount((s) => s.provider);
   const startExisting = useAddAccount((s) => s.existing);
-  const agents = useStore((s) => accountAgents(s.providers).join(','));
+  // OpenRouter has one OAuth key and signs in from its own card; extra accounts are for agents.
+  const agents = useStore((s) => accountAgents(s.providers).filter((id) => id !== 'openrouter').join(','));
   const list = agents ? (agents.split(',') as ProviderId[]) : [];
   const [provider, setProvider] = useState<ProviderId>('claude');
   const [step, setStep] = useState<Step>({ kind: 'choose' });
@@ -34,7 +35,7 @@ export function AddAccountDialog() {
   // A fresh start every time it opens.
   useEffect(() => {
     if (!open) return;
-    setProvider(wanted ?? list[0] ?? 'claude');
+    setProvider(wanted && wanted !== 'openrouter' ? wanted : (list[0] ?? 'claude'));
     setStep(startExisting ? { kind: 'existing' } : { kind: 'choose' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

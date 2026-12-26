@@ -1,4 +1,4 @@
-import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, Menu, nativeImage, powerMonitor, powerSaveBlocker, screen, session, shell, webContents, type MenuItemConstructorOptions, type Rectangle, type WebContents } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, Menu, nativeImage, powerMonitor, powerSaveBlocker, safeStorage, screen, session, shell, webContents, type MenuItemConstructorOptions, type Rectangle, type WebContents } from 'electron';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { writeDurableSync } from '../server/util/durable';
 import nodeModule from 'node:module';
@@ -19,6 +19,7 @@ import { windowsThumbs } from './thumbs';
 import { badgePixels, readAttention, TaskbarAttention, type AttentionWindow } from './attention';
 import { DownloadGate, handleDownload, type DownloadItemLike } from './downloads';
 import { isOwnAddress } from '../shared/own-address';
+import { setOpenRouterVault } from '../server/openrouter/vault';
 
 // Start-up marks (server/util/boot.ts): the process, the entry (main.cjs) and the bundle (its banner)
 // starting to run, and here, once the bundle's modules have run.
@@ -51,6 +52,20 @@ bootMark('main:body');
 const isMac = process.platform === 'darwin';
 const isLinux = process.platform === 'linux';
 const isWin = process.platform === 'win32';
+
+/** OpenRouter's key uses the system keychain through Electron's safeStorage, never Linux's plain-text fallback. */
+const canEncryptOpenRouter = () => app.isReady() && safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text');
+setOpenRouterVault({
+  available: canEncryptOpenRouter,
+  encrypt: (plain) => {
+    if (!canEncryptOpenRouter()) throw new Error('system encryption unavailable');
+    return safeStorage.encryptString(plain).toString('base64');
+  },
+  decrypt: (cipher) => {
+    if (!canEncryptOpenRouter()) throw new Error('system encryption unavailable');
+    return safeStorage.decryptString(Buffer.from(cipher, 'base64'));
+  },
+});
 
 /** Preferred port: a stable origin keeps the page's local storage and zoom between runs (`SABLE_PORT` for a test app, port.ts). */
 const PREFERRED_PORT = preferredPort(process.env.SABLE_PORT);

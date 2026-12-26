@@ -1,4 +1,4 @@
-import type { AuthState, ProviderId } from './protocol';
+import type { ProviderId } from './protocol';
 
 /** Marks Sable can draw: every agent, plus OpenRouter when OpenCode runs one of its models. */
 export type MarkProviderId = ProviderId | 'openrouter';
@@ -25,16 +25,11 @@ export const PROVIDER_BACKDROP_COLORS = {
 } as const;
 
 export function isOpenRouterModel(provider: ProviderId, model?: { id?: string; group?: string } | null): boolean {
+  if (provider === 'openrouter') return true;
   return provider === 'opencode' && !!model && (model.group === 'OpenRouter' || !!model.id?.startsWith('openrouter/'));
 }
 
 /** The mark a model row shows: OpenRouter's own when OpenCode routes to it, its agent's otherwise. */
 export function markProviderFor(provider: ProviderId, model?: { id?: string; group?: string } | null): MarkProviderId {
   return isOpenRouterModel(provider, model) ? 'openrouter' : provider;
-}
-
-/** Whether OpenCode's auth list names OpenRouter (stored credential, environment variable or account label). */
-export function openRouterConnected(auth?: AuthState | null): boolean {
-  if (!auth) return false;
-  return [...(auth.connections ?? []), auth.org ?? '', auth.plan ?? ''].some((v) => /openrouter/i.test(v));
 }

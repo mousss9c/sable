@@ -64,7 +64,7 @@ describe('provider mark colours', () => {
     }
   });
 
-  it('shows OpenRouter as its own mark for OpenCode OpenRouter models only', () => {
+  it('shows OpenRouter as its own mark, including separate OpenRouter sessions', () => {
     expect(isOpenRouterModel('opencode', { id: 'openrouter/a/model', group: 'OpenRouter' })).toBe(true);
     expect(isOpenRouterModel('opencode', { id: 'openrouter/a/model' })).toBe(true);
     expect(isOpenRouterModel('opencode', { id: 'openai/model', group: 'OpenAI' })).toBe(false);
@@ -77,7 +77,8 @@ describe('provider mark colours', () => {
     for (const src of [logo, mobileMarks]) expect(src).toContain("provider === 'openrouter'");
     expect(read('src/features/composer/Phrase.tsx')).toContain('markProviderFor(provider, m)');
     expect(read('src/features/settings/Models.tsx')).toContain("provider=\"openrouter\"");
-    expect(read('src/features/connect/OpenRouterConnect.tsx')).toContain('provider="openrouter"');
+    expect(read('src/features/connect/Connect.tsx')).toContain("provider === 'openrouter'");
+    expect(read('server/providers/openrouter.ts')).toContain("override readonly id = 'openrouter'");
     expect(read('mobile/src/screens/Setup.tsx')).toContain('markProviderFor');
   });
 });
