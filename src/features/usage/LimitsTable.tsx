@@ -1,7 +1,7 @@
 import { memo, useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { ProviderId } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { Icon } from '@/icons';
 import { useNow } from '@/lib/useNow';
 import { accountName } from '@/state/hooks';
@@ -97,7 +97,7 @@ function AgentGroup({ provider, refs, multi, models, total, pending, open, onTog
         <div className="ulx-row ulx-agent" data-bare={!total?.short || undefined} role="presentation" aria-label={total ? `${PROVIDER_NAME[provider]}: ${poolWeeksText(total)}` : PROVIDER_NAME[provider]}>
           <ProviderMark provider={provider} size={14} className="ulx-mark" />
           <span className="ulx-who">
-            <span className="ulx-name truncate">{PROVIDER_NAME[provider]}</span>
+            <span className="ulx-name truncate"><ProviderName provider={provider} /></span>
             {total && <span className="ulx-plan truncate">{planMix(total.plans)}</span>}
           </span>
           {total?.short ? <PoolMeter part={total.short} label="5-hour, across accounts" /> : <span />}
@@ -172,7 +172,7 @@ const AccountRow = memo(function AccountRow({ refs, multi, models, pending, open
       <button type="button" className="ulx-row ulx-account" aria-expanded={open} aria-label={`${PROVIDER_NAME[provider]}, ${name}${plan ? `, ${plan}` : ''}${word ? `, ${word.toLowerCase()}` : ''}${age ? `, read ${age} ago` : ''}`} onClick={onToggle}>
         {multi ? <span /> : <ProviderMark provider={provider} size={14} className="ulx-mark" />}
         <span className="ulx-who" style={word ? { gridColumn: `2 / span ${2 + models.length}` } : undefined}>
-          <span className="ulx-name truncate">{name}</span>
+          <span className="ulx-name truncate">{multi && info?.installed ? name : <ProviderName provider={provider} />}</span>
           {plan && <span className="ulx-plan truncate">{plan}</span>}
           {age &&
             (report?.readAt ? (

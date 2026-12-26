@@ -1,7 +1,7 @@
 import { providerOrder } from '@shared/acp-agents';
 import { useEffect, type ReactNode } from 'react';
 import { DEFAULT_ACCOUNT, type Capabilities, type ModeInfo, type ProviderId } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { CopyButton } from '@/components/CopyButton';
 import { Icon, MODE_ICON } from '@/icons';
 import { baseName } from '@/lib/format';
@@ -121,7 +121,7 @@ export function ProviderPicker({ value, onChange, id }: { value: ProviderId; onC
   if (installed.length < 2) return null;
   if (installed.length > 4) return (
     <select className="field" id={id} aria-label="Agent" value={value} onChange={e => onChange(e.target.value as ProviderId)}>
-      {installed.map(p => <option key={p} value={p}>{PROVIDER_NAME[p]}</option>)}
+      {installed.map(p => <option key={p} value={p} data-provider={p}>{PROVIDER_NAME[p]}</option>)}
     </select>
   );
   return (
@@ -138,7 +138,7 @@ export function ProviderLabel({ provider }: { provider: ProviderId }) {
   return (
     <span className="prov-label">
       <ProviderMark provider={provider} size={13} />
-      {PROVIDER_NAME[provider]}
+      <ProviderName provider={provider} />
     </span>
   );
 }

@@ -10,7 +10,7 @@ import { getState, refreshLimits, setState, useStore } from '@m/lib/store';
 import { useNow } from '@m/lib/useNow';
 import { resetsText, tightestUse, usedPercent, usedWords, windowLevel } from '@m/lib/usage-words';
 import { Icon } from '@m/ui/icons';
-import { PROVIDER_NAME, ProviderMark, StatusMark, Tiles } from '@m/ui/marks';
+import { PROVIDER_NAME, ProviderMark, ProviderName, StatusMark, Tiles } from '@m/ui/marks';
 import { Pull } from '@m/ui/Pull';
 import { Sheet } from '@m/ui/Sheet';
 import { readAll } from './Limits';
@@ -119,7 +119,7 @@ export function AccountsScreen() {
               <section key={id} className="lm-agent" aria-label={PROVIDER_NAME[id]}>
                 <h2 className="lm-agent-head">
                   <ProviderMark provider={id} size={15} />
-                  <span>{PROVIDER_NAME[id]}</span>
+                  <span><ProviderName provider={id} /></span>
                 </h2>
                 {accounts.map((a) => {
                   const chats = byAccount.get(`${id}:${a.id}`) ?? [];

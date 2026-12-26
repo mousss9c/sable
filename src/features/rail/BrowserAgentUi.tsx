@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ProviderId } from '@shared/protocol';
-import { PROVIDER_NAME, ProviderMark } from '@/art/Logo';
+import { PROVIDER_NAME, ProviderMark, ProviderName } from '@/art/Logo';
 import { Icon } from '@/icons';
 import { Switch } from '@/ui';
 import { usePage } from './browser-store';
@@ -70,10 +70,15 @@ export function AgentLineView({ line, provider, where, doing, onStop, onFinish }
   }
   const name = PROVIDER_NAME[provider];
   const says = line.yielding ? `${name} waits while you use this page` : `${name} is using ${where || 'this page'}`;
+  const saysNode = line.yielding ? (
+    <><ProviderName provider={provider} /> waits while you use this page</>
+  ) : (
+    <><ProviderName provider={provider} /> is using {where || 'this page'}</>
+  );
   return (
     <div className="bw-line" role="status" data-kind="driving" aria-label={says}>
       <ProviderMark provider={provider} size={14} className="bw-line-mark" />
-      <span className="bw-line-text truncate">{says}</span>
+      <span className="bw-line-text truncate">{saysNode}</span>
       {doing && !line.yielding && (
         <span className="bw-agent shimmer" aria-hidden>
           {doing}

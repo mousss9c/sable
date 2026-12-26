@@ -3,7 +3,7 @@ import { desktop } from '@/lib/desktop';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DEFAULT_ACCOUNT, type AccountInfo, type ProviderId, type RateLimit } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME, Ring } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName, Ring } from '@/art/Logo';
 import { CopyButton } from '@/components/CopyButton';
 import { Icon } from '@/icons';
 import { useNow } from '@/lib/useNow';
@@ -55,7 +55,7 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
           <div className="acc-line">
             {mark}
             <span className="acc-id">
-              <span className="acc-agent">{name}</span>
+              <ProviderName provider={provider} className="acc-agent" />
               <span className="acc-sub">CLI detected · Check providers with opencode auth list</span>
             </span>
             <button type="button" className="btn btn-sm" onClick={() => void refreshProvider(provider)}>Check again</button>
@@ -66,7 +66,7 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
           <div className="acc-line">
             {mark}
             <span className="acc-id">
-              <span className="acc-agent">{name}</span>
+              <ProviderName provider={provider} className="acc-agent" />
               <span className="acc-sub">CLI detected · Sign-in managed in your terminal</span>
             </span>
             <button type="button" className="btn btn-sm" onClick={() => void refreshProvider(provider)}>Check again</button>
@@ -83,7 +83,7 @@ export function ConnectCard({ provider, primary = false, compact = false }: { pr
         <>
           <header className="cc-head">
             {mark}
-            <span className="cc-name">{name}</span>
+            <ProviderName provider={provider} className="cc-name" />
           </header>
           <ul className="acc-list" aria-label={`${name} accounts`}>
             <AnimatePresence initial={false}>
@@ -131,7 +131,7 @@ function AgentState({ provider, mark, phase }: { provider: ProviderId; mark: Rea
         {mark}
         <span className="acc-id">
           <span className="acc-top">
-            <span className="acc-agent">{name}</span>
+            <ProviderName provider={provider} className="acc-agent" />
           </span>
           <Roll k={phase} className="acc-sub">
             {phase === 'loading' ? 'Looking for it on this computer' : 'Not installed on this computer'}
@@ -319,7 +319,7 @@ function AccountRow({
             />
           ) : (
             <span className="acc-top">
-              {heading && <span className="acc-agent">{heading}</span>}
+              {heading && <ProviderName provider={provider} className="acc-agent" />}
               {multi && (
                 <button type="button" className="acc-label truncate" aria-label={`${account.label}. Rename`} onClick={() => setRenaming(true)} disabled={compact}>
                   {account.label}

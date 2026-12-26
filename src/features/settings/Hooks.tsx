@@ -1,4 +1,5 @@
 import { isCliAgent } from '@shared/acp-agents';
+import { ProviderName } from '@/art/Logo';
 import { useMemo, useState } from 'react';
 import type { AgentConfigFile, ConfigHook, ProviderId } from '@shared/protocol';
 import { Icon, type IconName } from '@/icons';
@@ -37,7 +38,7 @@ export function Hooks() {
         <div className="card set-card">
           <Empty>
             <span>
-              OpenCode has no hooks. It loads plugins from <CodeChip text="~/.config/opencode/plugins" copy={false} /> and from a project's <CodeChip text=".opencode/plugins" copy={false} />.
+              <ProviderName provider="opencode" /> has no hooks. It loads plugins from <CodeChip text="~/.config/opencode/plugins" copy={false} /> and from a project's <CodeChip text=".opencode/plugins" copy={false} />.
             </span>
           </Empty>
         </div>

@@ -43,7 +43,7 @@ import { WIDGET_NOT_SHOWN, WIDGET_REDRAWN, widgetFailed, widgetRedrawn } from '@
 import { Icon, TOOL_ICON, type IconName } from '@m/ui/icons';
 import { selfIcon } from '@m/lib/self-icon';
 import { FileGlyph, kindName } from '@m/ui/FileGlyph';
-import { PROVIDER_NAME, ProviderMark, Ring, StatusMark, Tiles } from '@m/ui/marks';
+import { PROVIDER_NAME, ProviderMark, ProviderName, Ring, StatusMark, Tiles } from '@m/ui/marks';
 import { REVEAL, reduced } from '@m/ui/motion';
 import { keptPic, loadPic } from '@m/lib/pics';
 import { useThumb } from '@m/lib/thumbs';
@@ -2083,7 +2083,7 @@ const CheckBlock = memo(function CheckBlock({ sid, id }: { sid: string; id: stri
   const who = PROVIDER_NAME[it.check.agent] ?? it.check.agent;
   const live = it.status === 'running' || it.status === 'pending';
   const steps = Math.max(known, (it as PhoneItem).kids ?? 0, it.result?.agent?.steps ?? 0);
-  const title = live ? `${who} is checking this turn` : it.status === 'done' ? `${who} checked this turn` : it.status === 'cancelled' ? 'Check stopped' : `${who} could not check this turn`;
+  const title = live ? <><ProviderName provider={it.check.agent} /> is checking this turn</> : it.status === 'done' ? <><ProviderName provider={it.check.agent} /> checked this turn</> : it.status === 'cancelled' ? 'Check stopped' : <><ProviderName provider={it.check.agent} /> could not check this turn</>;
   const took = it.endedAt ? it.endedAt - it.ts : live ? now - it.ts : 0;
   const toggle = () => {
     if (!steps) return;
@@ -2197,7 +2197,7 @@ function OfferKey({ sid, turn, checker, online }: { sid: string; turn: TurnGroup
       }}
     >
       {busy ? <Ring size={13} /> : <ProviderMark provider={checker} size={14} />}
-      <span>Check with {who}</span>
+      <span>Check with <ProviderName provider={checker} /></span>
     </button>
   );
 }

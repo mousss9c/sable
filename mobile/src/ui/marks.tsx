@@ -56,6 +56,15 @@ const CODEX_PATH =
 export const PROVIDER_NAME: Record<ProviderId, string> = providerNames;
 export const SHORT_NAME: Record<ProviderId, string> = { ...providerNames, claude: 'Claude', grok: 'Grok', gemini: 'Gemini', mistral: 'Vibe' };
 
+/** The agent's display name as a label: only the name takes its tint, never its mark. */
+export function ProviderName({ provider, className }: { provider: ProviderId; className?: string }) {
+  return (
+    <span className={className ? `provider-name ${className}` : 'provider-name'} data-provider={provider}>
+      {PROVIDER_NAME[provider]}
+    </span>
+  );
+}
+
 export function ProviderMark({ provider, size = 16, className }: { provider: ProviderId; size?: number; className?: string }) {
   const common = { width: size, height: size, className: `pmark ${className ?? ''}`, 'data-provider': provider, 'aria-hidden': true } as const;
   if (provider === 'claude')

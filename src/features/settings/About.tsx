@@ -1,6 +1,6 @@
 import type { AgentUpdate, ProviderId } from '@shared/protocol';
 import { DitherField } from '@/art/DitherField';
-import { LogoMark, ProviderMark, PROVIDER_NAME, Wordmark } from '@/art/Logo';
+import { LogoMark, ProviderMark, ProviderName, Wordmark } from '@/art/Logo';
 import { connectableAgents, planLabel, signedInAccount } from '@/features/connect/plan';
 import { checkForUpdate, installUpdate, restartNow, runAgentUpdate, setSettings } from '@/state/actions';
 import { waitChats, waitLabel } from '@/features/sidebar/update-wait';
@@ -65,7 +65,7 @@ export function About() {
               label={
                 <span className="prov-label">
                   <ProviderMark provider={id} size={15} />
-                  {PROVIDER_NAME[id]}
+                  <ProviderName provider={id} />
                 </span>
               }
             >

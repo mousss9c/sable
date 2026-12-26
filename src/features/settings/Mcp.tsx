@@ -1,7 +1,7 @@
 import { isCliAgent } from '@shared/acp-agents';
 import { useMemo, useState } from 'react';
 import type { McpServerInfo } from '@shared/protocol';
-import { PROVIDER_NAME } from '@/art/Logo';
+import { ProviderName } from '@/art/Logo';
 import { Collapse } from '@/components/Collapse';
 import { Icon } from '@/icons';
 import { bridge } from '@/lib/bridge';
@@ -70,7 +70,7 @@ export function Mcp() {
         {!caps ? (
           <Skeleton rows={3} />
         ) : !servers.length ? (
-          <Empty>No MCP servers are configured for {PROVIDER_NAME[provider]} here.</Empty>
+          <Empty>No MCP servers are configured for <ProviderName provider={provider} /> here.</Empty>
         ) : !shown.length ? (
           <Empty>No server matches “{query}”.</Empty>
         ) : (
@@ -92,7 +92,7 @@ export function Mcp() {
           </>
         ) : provider === 'opencode' ? (
           <>
-            <CodeChip text="~/.config/opencode/opencode.json" /> or a project's <CodeChip text="opencode.json" />, under <CodeChip text="mcp" copy={false} />. OpenCode does not say which of them started.
+            <CodeChip text="~/.config/opencode/opencode.json" /> or a project's <CodeChip text="opencode.json" />, under <CodeChip text="mcp" copy={false} />. <ProviderName provider="opencode" /> does not say which of them started.
           </>
         ) : (
           isCliAgent(provider) ? 'manage integrations in your CLI. Sable cannot list them here.' : 'the demo agent ships a fixed set.'

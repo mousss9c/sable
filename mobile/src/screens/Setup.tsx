@@ -5,7 +5,7 @@ import { haptic } from '@m/lib/native';
 import { onKeyboard } from '@m/lib/keyboard';
 import { panelMarks, sheetModelName } from '@m/lib/chat-rules';
 import { Icon, type IconName } from '@m/ui/icons';
-import { PROVIDER_NAME, ProviderMark } from '@m/ui/marks';
+import { PROVIDER_NAME, ProviderMark, ProviderName } from '@m/ui/marks';
 import { Sheet } from '@m/ui/Sheet';
 import { reduced } from '@m/ui/motion';
 import { reel, ROLL_EASE, ROLL_MS } from '@desk/features/composer/reel';
@@ -316,7 +316,7 @@ export function ModelSheet({ open, onClose, s }: { open: boolean; onClose: () =>
           {s.others?.map((o) => (
             <div key={o.provider} className="mp-away">
               {/* Another agent's models under its name, each led by its mark (cook r11: as the desktop's panel). */}
-              <h4 className="mp-away-head">{PROVIDER_NAME[o.provider]}</h4>
+              <h4 className="mp-away-head"><ProviderName provider={o.provider} /></h4>
               {o.models ? (
                 o.models.map((m) => (
                   <button

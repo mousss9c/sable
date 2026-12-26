@@ -73,6 +73,16 @@
   --blue: oklch(0.77 0.115 245);
   --mint: oklch(0.84 0.13 160);
   --green: oklch(0.8 0.15 150);
+  /* OpenCode's name alone: a warm sand tint, readable on ink (its mark keeps the inherited ink). */
+  --opencode-name: #d9c3a0;
+  /* Agent marks: requested hues; the contours sit around a mark, never on its words. */
+  --agent-claude: #d97757;
+  --agent-gemini: #6F3B63;
+  --agent-grok: #7C7C82;
+  --agent-mistral: #FB510E;
+  --agent-openrouter: #C9FF01;
+  --agent-contour-light: #f2f1ee;
+  --agent-contour-dark: #0a0a0b;
 
   --ember-dim: oklch(0.76 0.165 48 / 0.14);
   --amber-dim: oklch(0.84 0.135 82 / 0.12);

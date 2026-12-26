@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PROVIDER_NAME } from '@/art/Logo';
+import { ProviderName } from '@/art/Logo';
 import { Icon } from '@/icons';
 import { modelNameById } from '@/lib/models';
 import { useStore } from '@/state/store';
@@ -40,7 +40,7 @@ export function Agents() {
         </Card>
       ) : !agents.length ? (
         <Card>
-          <Empty>{PROVIDER_NAME[provider]} reported no sub-agents here.</Empty>
+          <Empty><ProviderName provider={provider} /> reported no sub-agents here.</Empty>
         </Card>
       ) : !shown.length ? (
         <Card>

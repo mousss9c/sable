@@ -1,7 +1,7 @@
 import { memo, useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { ProviderId, RateLimit } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { Icon } from '@/icons';
 import { useNow } from '@/lib/useNow';
 import { accountName } from '@/state/hooks';
@@ -146,6 +146,7 @@ export function LimitsOverview({ refs, pending }: { refs: AccountRef[]; pending:
 const OverviewRow = memo(function OverviewRow({ row, now, best, open, pending, onToggle }: { row: RoomRow<Entry>; now: number; best: boolean; open: boolean; pending: boolean; onToggle: () => void }) {
   const { input, state, resetsAt } = row;
   const { ref } = input;
+  const multi = (ref.info?.accounts?.length ?? 0) > 1;
   const plan = planBeside(input.name, planShort(ref.account.auth));
   const [short, week] = cells(input.limits, now);
   const label = `${PROVIDER_NAME[input.provider as ProviderId]}, ${input.name}${row.tight ? `, ${usedText(usedPercent(row.tight, now))}` : ''}${best ? ', least used right now' : ''}`;
@@ -154,7 +155,7 @@ const OverviewRow = memo(function OverviewRow({ row, now, best, open, pending, o
       <button type="button" className="ulo-row" aria-expanded={open} aria-label={label} onClick={onToggle}>
         <ProviderMark provider={input.provider} size={14} className="ulo-mark" />
         <span className="ulo-who">
-          <span className="ulo-name truncate">{input.name}</span>
+          <span className="ulo-name truncate">{multi ? input.name : <ProviderName provider={input.provider as ProviderId} />}</span>
           {plan && <span className="ulo-plan truncate">{plan}</span>}
         </span>
         {state === 'off' ? (
@@ -246,7 +247,7 @@ function TotalRow({ total: t }: { total: PoolTotal }) {
     <div className="ult-row" role="listitem" aria-label={`${PROVIDER_NAME[t.provider]}: ${said}`}>
       <ProviderMark provider={t.provider} size={14} className="ulo-mark" />
       <span className="ult-who">
-        <span className="ulo-name truncate">{PROVIDER_NAME[t.provider]}</span>
+        <span className="ulo-name truncate"><ProviderName provider={t.provider} /></span>
         {/* Its plans in words ("1 Max, 2 Pro"); how much of them is used is the meters' to say. */}
         <span className="ult-left num truncate">{mix}</span>
       </span>

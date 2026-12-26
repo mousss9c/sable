@@ -13,7 +13,7 @@ import { getState, refreshLimits, useStore } from '@m/lib/store';
 import { useNow } from '@m/lib/useNow';
 import { clock, resetsText, usedPercent, usedWords, windowLevel, windowLine } from '@m/lib/usage-words';
 import { Icon } from '@m/ui/icons';
-import { PROVIDER_NAME, ProviderMark } from '@m/ui/marks';
+import { PROVIDER_NAME, ProviderMark, ProviderName } from '@m/ui/marks';
 import { Pull } from '@m/ui/Pull';
 
 const AGENTS: ProviderId[] = ['claude', 'codex', 'opencode', 'demo'];
@@ -162,7 +162,7 @@ export function LimitsScreen() {
               <section key={provider} className="lm-agent" aria-label={PROVIDER_NAME[provider]}>
                 <h2 className="lm-agent-head">
                   <ProviderMark provider={provider} size={16} />
-                  <span className="lm-agent-name">{PROVIDER_NAME[provider]}</span>
+                  <span className="lm-agent-name"><ProviderName provider={provider} /></span>
                   {room && <span className="lm-agent-room num">{room}</span>}
                 </h2>
                 {accounts.map(({ account, report, windows }) => {

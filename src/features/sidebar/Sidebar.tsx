@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 import { ContextMenu as RC, DropdownMenu as RM } from 'radix-ui';
 import type { SessionMeta } from '@shared/protocol';
 import { afterLaunch } from '@/art/LaunchLayer';
-import { LogoMark, PROVIDER_NAME, ProviderMark, StatusGlyph, Wordmark } from '@/art/Logo';
+import { LogoMark, ProviderMark, ProviderName, StatusGlyph, Wordmark } from '@/art/Logo';
 import { Icon } from '@/icons';
 import { QuickSwitch } from '@/features/session/QuickSwitch';
 import { pathForFile } from '@/lib/desktop';
@@ -347,7 +347,7 @@ function DeleteDialog({ id, onClose }: { id: string | null; onClose: () => void 
       width={400}
       description={
         <>
-          <span className="del-title">{title}</span> will be removed from Sable. {provider ? PROVIDER_NAME[provider] : 'The agent'} keeps its own transcript.
+          <span className="del-title">{title}</span> will be removed from Sable. {provider ? <ProviderName provider={provider} /> : 'The agent'} keeps its own transcript.
         </>
       }
       footer={

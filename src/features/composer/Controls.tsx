@@ -5,7 +5,7 @@ import { DropdownMenu as RM } from 'radix-ui';
 import { useShallow } from 'zustand/react/shallow';
 import type { ModelInfo, ProviderId } from '@shared/protocol';
 import { connectAgent, canUseAgent } from '@/features/connect/plan';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { Icon, MODE_ICON } from '@/icons';
 import { baseName, tildePath } from '@/lib/format';
 import { visibleModels } from '@/lib/models';
@@ -277,7 +277,7 @@ function AgentMenu({ onClosed }: { onClosed: () => void }) {
           aria-label={`Agent: ${PROVIDER_NAME[provider]}${chipAccount ? `, ${chipAccount}` : ''}`}
           parts={[
             { k: `mark:${provider}`, node: <ProviderMark provider={provider} size={15} className="hc-mark" /> },
-            { k: `name:${provider}`, node: PROVIDER_NAME[provider] },
+            { k: `name:${provider}`, node: <ProviderName provider={provider} /> },
             ...(chipAccount ? [{ k: `account:${chipAccount}`, className: 'hc-account chip-give', node: chipAccount }] : []),
             ...(chipPick && mine.length > 1 ? [{ k: 'limit', node: <LimitDot provider={provider} accountId={chipPick.id} /> }] : []),
             CARET,
@@ -311,7 +311,7 @@ function AgentMenu({ onClosed }: { onClosed: () => void }) {
                     <RM.Group key={p.id} className="hc-group" data-accounts={several || undefined}>
                       <RM.Item className="menu-item cm-row" onSelect={() => (!signedOut(p.auth) || several ? setUi({ homeProvider: p.id }) : openSettings('accounts'))}>
                         <ProviderMark provider={p.id} size={15} className="hc-mark" />
-                        <span className="cm-row-name grow">{PROVIDER_NAME[p.id]}</span>
+                        <ProviderName provider={p.id} className="cm-row-name grow" />
                         {/* With several accounts the check goes on the account, not twice. */}
                         <span className="cm-check">{p.id === provider && !several ? <Icon name="check" size={14} /> : signedOut(p.auth) && !several && <span className="hc-signin">Sign in</span>}</span>
                       </RM.Item>
@@ -608,7 +608,7 @@ function ConnectChip() {
     <button type="button" className="hc hc-connect" onClick={() => openSettings('accounts')} aria-label={`Sign in to ${PROVIDER_NAME[agent]}`}>
       <ProviderMark provider={agent} size={14} />
       <span className="hc-signin">
-        Sign in<span className="hc-connect-name"> to {PROVIDER_NAME[agent]}</span>
+        Sign in<span className="hc-connect-name"> to <ProviderName provider={agent} /></span>
       </span>
       <Icon name="arrow-right" size={12} className="hc-caret hc-connect-arrow" />
     </button>

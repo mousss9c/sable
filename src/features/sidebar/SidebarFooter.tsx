@@ -1,6 +1,6 @@
 import { memo, useEffect } from 'react';
 import { DEFAULT_ACCOUNT } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, ProviderName } from '@/art/Logo';
 import { AccountSwitcher, AddAccountDialog } from '@/features/accounts';
 import { connectableAgents, isSignedIn } from '@/features/connect/plan';
 import { Icon } from '@/icons';
@@ -116,7 +116,7 @@ function Account() {
       <div className="account">
         <button type="button" className="connect" onClick={() => openSettings('accounts')}>
           <ProviderMark provider={active} size={14} />
-          <span className="connect-title grow truncate">{PROVIDER_NAME[active]} · CLI</span>
+          <span className="connect-title grow truncate"><ProviderName provider={active} /> · CLI</span>
         </button>
         <IconButton icon="settings" label="Settings" keys="mod+," tipSide="top" onClick={() => openSettings()} />
       </div>

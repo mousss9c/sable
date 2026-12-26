@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import type { FileDiff, LaneForecast, ProviderId } from '@shared/protocol';
-import { PROVIDER_NAME, ProviderMark, Tiles } from '@/art/Logo';
+import { PROVIDER_NAME, ProviderMark, ProviderName, Tiles } from '@/art/Logo';
 import { DiffView } from '@/components/DiffView';
 import { CoveSkin } from '@/features/composer/Cove';
 import { putBack } from '@/features/composer/restore';
@@ -241,7 +241,7 @@ function RaceColumn({ id, rival, side, name, rivalName, onReply }: { id: string;
     <section className="race-col" data-side={side} data-outcome={outcome} aria-label={name.label} data-spot>
       <header className="race-col-head">
         <ProviderMark provider={name.provider} size={16} />
-        <span className="race-col-name truncate">{name.label}</span>
+        <span className="race-col-name truncate">{same ? name.label : <ProviderName provider={name.provider} />}</span>
         {!same && name.model && <span className="race-col-model truncate">{name.model}</span>}
         <SideState id={id} />
         <span className="race-col-acts">
@@ -443,7 +443,7 @@ function RaceCompare({ pair, names }: { pair: [string, string]; names: { provide
           <span />
           {names.map((n, i) => (
             <span key={i} className="race-cmp-who truncate" title={n.label}>
-              {n.label}
+              {n.label === PROVIDER_NAME[n.provider] ? <ProviderName provider={n.provider} /> : n.label}
             </span>
           ))}
         </div>
@@ -475,7 +475,7 @@ function RaceCompare({ pair, names }: { pair: [string, string]; names: { provide
             <div key={i} className="race-cmp-pane" data-spot>
               <div className="race-cmp-head">
                 <ProviderMark provider={names[i].provider} size={14} />
-                <span className="truncate">{names[i].label}</span>
+                <span className="truncate">{names[i].label === PROVIDER_NAME[names[i].provider] ? <ProviderName provider={names[i].provider} /> : names[i].label}</span>
               </div>
               <div className="race-cmp-body scroll">{f ? <DiffView key={`${current.path}:${i}`} diff={f} showHeader={false} /> : <p className="race-empty">Not changed here.</p>}</div>
             </div>
@@ -595,7 +595,7 @@ function RaceDock({ raceId, pair, names, target, setTarget, field }: { raceId: s
                     label: (
                       <span className="race-target-opt">
                         <ProviderMark provider={n.provider} size={12} />
-                        <span className="truncate">{n.label}</span>
+                        <span className="truncate">{n.label === PROVIDER_NAME[n.provider] ? <ProviderName provider={n.provider} /> : n.label}</span>
                       </span>
                     ),
                   })),

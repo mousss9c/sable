@@ -1,7 +1,7 @@
 import { memo, useRef, useState } from 'react';
 import { DropdownMenu as RM } from 'radix-ui';
 import { DEFAULT_ACCOUNT, type AccountInfo, type NoticeItem } from '@shared/protocol';
-import { PROVIDER_NAME } from '@/art/Logo';
+import { ProviderName } from '@/art/Logo';
 import { Icon } from '@/icons';
 import { useNow } from '@/lib/useNow';
 import { modelName, modelNameById } from '@/lib/models';
@@ -54,7 +54,7 @@ export const LimitNotice = memo(function LimitNotice({ item, sessionId }: { item
   const auto = limit.moving && !limit.continuedWith && next ? next : undefined;
   const went = limit.continuedWith ? accounts?.find((a) => a.id === limit.continuedWith) : undefined;
 
-  const who = accounts && accounts.length > 1 && self ? accountName(self) : provider ? PROVIDER_NAME[provider] : 'This account';
+  const who = accounts && accounts.length > 1 && self ? accountName(self) : provider ? <ProviderName provider={provider} /> : 'This account';
   const reset = resetLine(limit.resetsAt, now);
 
   // Spare: with no other account to go on with, the chat can wait for this window's reset and carry on then.

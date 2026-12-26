@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { DropdownMenu as RM } from 'radix-ui';
 import type { AccountInfo, LimitsReport, ProviderId, ProviderInfo, RateLimit } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { isApiKey, planText, windowLevel } from '@/features/usage/format';
 import { poolTotals, poolUsedPercent, poolWeeksText, type PoolInput, type PoolTotal } from '@/features/usage/plans';
 import { roomRow, type RoomInput, type RoomRow } from '@/features/usage/room';
@@ -232,7 +232,7 @@ export function ManyAccounts({
                 }}
               >
                 <ProviderMark provider={g.id} size={14} className="acs-mark" />
-                <span className="acs-name truncate">{PROVIDER_NAME[g.id]}</span>
+                <span className="acs-name truncate"><ProviderName provider={g.id} /></span>
                 {g.pool ? <PoolCells total={g.pool} /> : <span className="acs-left num">{free} of {g.rows.length} with room</span>}
                 <span className="acs-end">
                   <Icon name="caret-down" size={11} className="acs-fold" />
@@ -271,7 +271,7 @@ function ManyRow({ row, now, act, inUse, single, onPeek, onSelect }: { row: Room
     >
       {/* A group's rows stand on the names' column under its head (the mark's column left empty). */}
       {single ? <ProviderMark provider={provider} size={14} className="acs-mark" /> : <span className="acs-indent" aria-hidden />}
-      <span className="acs-name truncate">{single ? PROVIDER_NAME[provider] : row.input.name}</span>
+      <span className="acs-name truncate">{single ? <ProviderName provider={provider} /> : row.input.name}</span>
       {account.auth.loggedIn ? (
         <span className="acs-tail">
           <Figures provider={provider} accountId={account.id} model={model} now={now} unmetered={row.input.unmetered} />

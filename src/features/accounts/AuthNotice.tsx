@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { DEFAULT_ACCOUNT, type NoticeItem } from '@shared/protocol';
-import { PROVIDER_NAME } from '@/art/Logo';
+import { ProviderName } from '@/art/Logo';
 import { Icon } from '@/icons';
 import { login, openSettings } from '@/state/actions';
 import { accountKey, useStore } from '@/state/store';
@@ -18,7 +18,7 @@ export const AuthNotice = memo(function AuthNotice({ item }: { item: NoticeItem 
   const accountId = auth.accountId ?? DEFAULT_ACCOUNT;
   const flow = useStore((s) => (provider ? s.auth[accountKey(provider, accountId)]?.state : undefined));
   if (auth.state !== 'signedOut' || !provider) return null;
-  const who = auth.label ?? PROVIDER_NAME[provider];
+  const who = auth.label ?? <ProviderName provider={provider} />;
   const busy = flow === 'started' || flow === 'url';
   const signIn = () => {
     openSettings('accounts');

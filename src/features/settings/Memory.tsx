@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { MemoryFile, ProviderId } from '@shared/protocol';
-import { PROVIDER_NAME } from '@/art/Logo';
+import { PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { Icon } from '@/icons';
 import { bridge } from '@/lib/bridge';
 import { baseName, relPath } from '@/lib/format';
@@ -152,7 +152,7 @@ function MemoryEditor({ provider, cwd }: { provider: ProviderId; cwd: string }) 
   if (!files.length || !file) {
     return (
       <div className="card set-card">
-        <Empty>{PROVIDER_NAME[provider]} has no instruction files.</Empty>
+        <Empty><ProviderName provider={provider} /> has no instruction files.</Empty>
       </div>
     );
   }
@@ -228,7 +228,7 @@ function MemoryEditor({ provider, cwd }: { provider: ProviderId; cwd: string }) 
           <Icon name="file-plus" size={20} />
           <p>
             <span className="mem-missing-title">{baseName(file.path)} does not exist yet.</span>
-            <span className="faint">{PROVIDER_NAME[provider]} will read it once you create it.</span>
+            <span className="faint"><ProviderName provider={provider} /> will read it once you create it.</span>
           </p>
           <button
             type="button"

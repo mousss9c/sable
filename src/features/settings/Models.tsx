@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { DropdownMenu as RM } from 'radix-ui';
 import type { Effort, ModelInfo, ProviderId } from '@shared/protocol';
 import { defaultLevel } from '@shared/effort';
-import { PROVIDER_NAME } from '@/art/Logo';
+import { PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { Icon, MODE_ICON } from '@/icons';
 import { aliasTarget, chosenName, currentGeneration, defaultableSpeeds, effortName, findModel, inMenuOrder, modelName, visibilityKey, visibleModels } from '@/lib/models';
 import { setSettings } from '@/state/actions';
@@ -149,7 +149,7 @@ export function Models() {
             })}
           </ul>
         ) : (
-          <Empty>{PROVIDER_NAME[provider]} did not report any models.</Empty>
+          <Empty><ProviderName provider={provider} /> did not report any models.</Empty>
         )}
       </Card>
 
@@ -158,7 +158,7 @@ export function Models() {
         aside={
           customised && (
             <button type="button" className="btn btn-sm btn-ghost" onClick={resetDefaults}>
-              Use {PROVIDER_NAME[provider]} defaults
+              Use <ProviderName provider={provider} /> defaults
             </button>
           )
         }

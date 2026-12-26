@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { mayCall } from '@/lib/remote';
 import { DropdownMenu as RM } from 'radix-ui';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DEFAULT_ACCOUNT, type AccountInfo, type ProviderId, type ProviderInfo, type RateLimit } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { LimitsGlance } from '@/features/usage';
 import { isApiKey, orderWindows, windowLevel, windowLine } from '@/features/usage/format';
 import { useAccountWindows } from '@/features/usage/Limits';
@@ -296,7 +296,7 @@ function Row({ provider, account, single, inUse, act, model, now, onPeek, onSele
       aria-label={`${PROVIDER_NAME[provider]}, ${label}${plan ? `, ${plan}` : ''}${signedOut(account.auth) ? ', not signed in' : figures}${markWords(mark)}${act ? `, ${act.words.toLowerCase()}` : ''}`}
     >
       <ProviderMark provider={provider} size={14} className="acs-mark" />
-      <span className="acs-name truncate">{label}</span>
+      <span className="acs-name truncate">{single ? <ProviderName provider={provider} /> : label}</span>
       {account.auth.loggedIn ? (
         <span className="acs-tail">
           <Figures provider={provider} accountId={account.id} model={model} now={now} unmetered={unmetered} />
@@ -327,12 +327,12 @@ function Peek({ provider, accountId, onOpenUsage }: { provider: ProviderId; acco
  * The row's one name: an agent with several accounts names the one in focus by its label ("Ultra2"),
  * an agent with one by its plan ("Max"), or by the agent when the plan is not known.
  */
-function triggerName(provider: ProviderId, account: AccountInfo | undefined, several: boolean): string {
-  if (!account) return PROVIDER_NAME[provider];
+function triggerName(provider: ProviderId, account: AccountInfo | undefined, several: boolean): ReactNode {
+  if (!account) return <ProviderName provider={provider} />;
   if (several) return accountName(account);
   if (signedOut(account.auth)) return 'Sign in';
-  if (!account.auth.loggedIn) return PROVIDER_NAME[provider];
-  return planWord(account) ?? planOf(account) ?? PROVIDER_NAME[provider];
+  if (!account.auth.loggedIn) return <ProviderName provider={provider} />;
+  return planWord(account) ?? planOf(account) ?? <ProviderName provider={provider} />;
 }
 
 /**
@@ -368,11 +368,14 @@ function TriggerTip({ provider, account, several, plan, model }: { provider: Pro
   const { report, limits } = useAccountWindows(provider, account?.id ?? DEFAULT_ACCOUNT);
   const now = useNow();
   const on = !!account?.auth.loggedIn;
-  const head = [PROVIDER_NAME[provider], account && several ? accountName(account) : undefined, on ? (plan ? `${plan} plan` : undefined) : account?.auth.checking ? undefined : 'Not signed in'].filter(Boolean).join(' · ');
+  const rest = [account && several ? accountName(account) : undefined, on ? (plan ? `${plan} plan` : undefined) : account?.auth.checking ? undefined : 'Not signed in'].filter(Boolean).join(' · ');
   const rows = on ? tipRows(orderWindows(limits), model, now) : [];
   return (
     <span className="acs-tip">
-      <span className="acs-tip-head">{head}</span>
+      <span className="acs-tip-head">
+        <ProviderName provider={provider} />
+        {rest && ` · ${rest}`}
+      </span>
       {rows.map(({ limit: l, pct, lead, counts }) => {
         const line = windowLine(l, report?.pace[l.id], now);
         return (

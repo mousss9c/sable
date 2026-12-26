@@ -137,9 +137,9 @@
   flex-shrink: 0;
 }
 
-/* Claude's own orange, for the mark only. */
+/* Agent hues colour the mark only. */
 .provider-mark[data-provider='claude'] {
-  color: #d97757;
+  color: var(--agent-claude);
 }
 
 .provider-mark[data-provider='codex'] {
@@ -148,6 +148,43 @@
 
 .provider-mark[data-provider='demo'] {
   color: var(--mint);
+}
+
+.provider-mark[data-provider='grok'] {
+  color: var(--agent-grok);
+}
+
+/* The requested deep mauve falls under 3:1 on ink: an ivory contour (not a changed hue) keeps its edge clear. */
+.provider-mark[data-provider='gemini'] {
+  color: var(--agent-gemini);
+  stroke: var(--agent-contour-light);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+/* Bright orange and lime stay below 3:1 on light grounds: a dark contour keeps the mark legible there,
+   and disappears into the ink ground where the hues already pass. */
+.provider-mark[data-provider='mistral'],
+.provider-mark[data-provider='openrouter'] {
+  stroke: var(--agent-contour-dark);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+.provider-mark[data-provider='mistral'] {
+  color: var(--agent-mistral);
+}
+
+.provider-mark[data-provider='openrouter'] {
+  color: var(--agent-openrouter);
+}
+
+/* The name, not the mark: OpenCode's labels wear a warm sand tint on the ink ground. */
+.provider-name[data-provider='opencode'],
+option[data-provider='opencode'] {
+  color: var(--opencode-name);
 }
 
 /* ── tiles (working indicator) ── */

@@ -9,7 +9,7 @@ import { BeforeAfter, compareOffered } from '@/features/compare/BeforeAfter';
 import { useTurnCapture } from '@/features/compare/captures';
 import { LazyTip } from '@/components/LazyTip';
 import { Icon } from '@/icons';
-import { PROVIDER_NAME, ProviderMark } from '@/art/Logo';
+import { ProviderMark, ProviderName } from '@/art/Logo';
 import { formatCost, formatTokens, isMac } from '@/lib/format';
 import { openPreview, previewTargets } from '@/lib/links';
 import { checkTurn, forkAt } from '@/state/actions';
@@ -211,7 +211,7 @@ export const TurnFoot = memo(function TurnFoot({ turn }: { turn: TurnGroup }) {
           <button type="button" className="preview-btn turn-check" disabled={checking} onClick={check}>
             {/* At the row's glyph size (Preview's 14): at 12 the mark's cells stood under the words' x-height. */}
             <ProviderMark provider={checker} size={14} />
-            <span className="preview-name">Check with {PROVIDER_NAME[checker]}</span>
+            <span className="preview-name">Check with <ProviderName provider={checker} /></span>
           </button>
         )}
         <span className="turn-hover">

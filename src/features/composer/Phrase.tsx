@@ -2,7 +2,7 @@ import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayou
 import { DropdownMenu as RM } from 'radix-ui';
 import { STANDARD_SPEED, type Effort, type ModelInfo, type ProviderId, type SpeedInfo } from '@shared/protocol';
 import { defaultLevel } from '@shared/effort';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { Icon } from '@/icons';
 import { fuzzy, type FuzzyMatch } from '@/lib/fuzzy';
 import { isMac } from '@/lib/format';
@@ -699,7 +699,7 @@ const Phrase = forwardRef<PhraseHandle, Props & { late: boolean }>(function Phra
         {groups.map((g) => (
           <div key={g.p} className="mx-group" role="group" aria-label={headed ? PROVIDER_NAME[g.p] : undefined}>
             {/* Every agent's models under its name, once more than one agent is listed. */}
-            {headed && <div className="mx-head">{PROVIDER_NAME[g.p]}</div>}
+            {headed && <div className="mx-head"><ProviderName provider={g.p} /></div>}
             {g.rows.map(rowView)}
           </div>
         ))}

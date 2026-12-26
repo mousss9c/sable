@@ -41,6 +41,7 @@
   --violet: oklch(0.74 0.14 300);
   --claude: #d97757;
   --mint: oklch(0.84 0.13 160);
+  --opencode-name: #d9c3a0;
   /* a change's lines, as the desktop's diff (src/styles/tokens.css --add-bg …) */
   --add-bg: oklch(0.8 0.15 150 / 0.1);
   --add-bg-strong: oklch(0.8 0.15 150 / 0.2);
@@ -596,6 +597,11 @@ p {
 
 .pmark[data-provider='demo'] {
   color: var(--mint);
+}
+
+/* OpenCode's labels wear a warm sand tint; its mark keeps the inherited ink. */
+.provider-name[data-provider='opencode'] {
+  color: var(--opencode-name);
 }
 
 .logo-mark {

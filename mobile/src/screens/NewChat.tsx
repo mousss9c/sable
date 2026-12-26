@@ -11,7 +11,7 @@ import { haptic } from '@m/lib/native';
 import { homeFolder } from '@m/lib/race';
 import { getState, setState, useStore } from '@m/lib/store';
 import { Icon } from '@m/ui/icons';
-import { PROVIDER_NAME, ProviderMark } from '@m/ui/marks';
+import { ProviderMark, ProviderName } from '@m/ui/marks';
 import { SPRING } from '@m/ui/motion';
 import { Choice, Sheet } from '@m/ui/Sheet';
 import { onForget } from '@m/lib/forget';
@@ -199,7 +199,7 @@ export function AgentSheet({ open, onClose, c }: { open: boolean; onClose: () =>
               }}
             >
               <ProviderMark provider={id} size={16} />
-              <span className="mp-name">{PROVIDER_NAME[id]}</span>
+              <span className="mp-name"><ProviderName provider={id} /></span>
               {c.agent === id && <Icon name="check" size={16} weight="bold" className="mp-check" />}
             </button>
           ))}

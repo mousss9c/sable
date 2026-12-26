@@ -1,4 +1,4 @@
-import { PROVIDER_NAME, ProviderMark } from '@/art/Logo';
+import { ProviderMark, ProviderName } from '@/art/Logo';
 import { statusLabel, statusTone } from '@/features/sidebar/status';
 import { useStore } from '@/state/store';
 import { Tip } from '@/ui';
@@ -33,5 +33,5 @@ export function AgentWorkMark({ sessionId, provider }: { sessionId: string; prov
     </span>
   );
   // At rest the tooltip names the agent; the element stays the same, so the arc fades rather than pops.
-  return <Tip label={label || PROVIDER_NAME[provider]}>{mark}</Tip>;
+  return <Tip label={label || <ProviderName provider={provider} />}>{mark}</Tip>;
 }

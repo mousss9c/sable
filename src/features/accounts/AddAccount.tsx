@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AccountFolder, ProviderId } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME, Ring } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName, Ring } from '@/art/Logo';
 import { CopyButton } from '@/components/CopyButton';
 import { AutoHeight, DrawnCheck, Roll } from '@/features/connect/Connect';
 import { LoginCode } from '@/features/connect/LoginCode';
@@ -62,7 +62,7 @@ export function AddAccountDialog() {
       <div className="aa-head">
         {/* While the agent is still to be picked, the title stays still: the segmented control below says which. */}
         {!choosing && <ProviderMark provider={provider} size={20} />}
-        <h2 className="aa-title">{choosing ? 'Add an account' : `Add a ${name} account`}</h2>
+        <h2 className="aa-title">{choosing ? 'Add an account' : <>Add a <ProviderName provider={provider} /> account</>}</h2>
         <button type="button" className="icon-btn aa-close" aria-label="Close" onClick={close}>
           <Icon name="x" size={15} />
         </button>
@@ -72,7 +72,7 @@ export function AddAccountDialog() {
           {step.kind === 'choose' && (
             <>
               {choosing && (
-                <Segmented id="aa-agent" value={provider} onChange={setProvider} options={list.map((id) => ({ value: id, label: PROVIDER_NAME[id] }))} className="aa-seg" />
+                <Segmented id="aa-agent" value={provider} onChange={setProvider} options={list.map((id) => ({ value: id, label: <ProviderName provider={id} /> }))} className="aa-seg" />
               )}
               <div className="aa-options">
                 <Option

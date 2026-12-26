@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import type { ToolItem } from '@shared/protocol';
-import { PROVIDER_NAME, ProviderMark } from '@/art/Logo';
+import { PROVIDER_NAME, ProviderMark, ProviderName } from '@/art/Logo';
 import { Collapse } from '@/components/Collapse';
 import { Markdown } from '@/components/Markdown';
 import { Sweep } from '@/components/Sweep';
@@ -43,7 +43,7 @@ export const CheckBlock = memo(function CheckBlock({ item, tail = TAIL, scope = 
   const findings = item.status === 'done' ? (item.result?.text ?? '').trim() : '';
   const limit = item.status === 'error' ? agentLimitText(item) : undefined;
   const why = item.status === 'error' ? (limit ?? checkFailure(item)) : '';
-  const title = live ? `${who} is checking this turn` : item.status === 'done' ? `${who} checked this turn` : item.status === 'cancelled' ? 'Check stopped' : `${who} could not check this turn`;
+  const title = live ? <><ProviderName provider={check.agent} /> is checking this turn</> : item.status === 'done' ? <><ProviderName provider={check.agent} /> checked this turn</> : item.status === 'cancelled' ? 'Check stopped' : <><ProviderName provider={check.agent} /> could not check this turn</>;
   const took = !live && ownMs(item) >= 1000 ? shortDuration(ownMs(item)) : '';
 
   return (
@@ -128,6 +128,7 @@ function Findings({ sessionId, checker, text }: { sessionId: string; checker: st
     const p = s.sessions[sessionId]?.provider;
     return p ? (PROVIDER_NAME[p] ?? p) : 'the agent';
   });
+  const mainProvider = useStore((s) => s.sessions[sessionId]?.provider);
   const resolved = useResolvedFiles(text, cwd || undefined, true, sessionId);
   const links = useMemo(() => withLineRefs(resolved, text), [resolved, text]);
   const found = hasFindings(text);
@@ -155,7 +156,7 @@ function Findings({ sessionId, checker, text }: { sessionId: string; checker: st
         <div className="check-acts">
           <button type="button" className="btn btn-sm" onClick={send}>
             <Icon name="reply" size={13} />
-            Send to {main}
+            Send to {mainProvider ? <ProviderName provider={mainProvider} /> : main}
           </button>
         </div>
       )}

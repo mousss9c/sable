@@ -1,6 +1,6 @@
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DEFAULT_ACCOUNT, type AccountInfo, type LimitPace, type LimitsReport, type ProviderId, type ProviderInfo, type RateLimit } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { useNow } from '@/lib/useNow';
 import { openSettings, readLimitsNow, readStaleFullLimits, refreshLimits, setSettings } from '@/state/actions';
 import { accountName, useLimitsReport } from '@/state/hooks';
@@ -292,7 +292,7 @@ export function AccountLimits({ refs, pending, inline }: { refs: AccountRef; pen
       <header className="ul-account-head">
         <ProviderMark provider={provider} size={15} className="ul-account-mark" />
         <span className="ul-account-who">
-          <span className="ul-account-name truncate">{name}</span>
+          <span className="ul-account-name truncate">{multi && info?.installed ? name : <ProviderName provider={provider} />}</span>
           {planBeside(name, plan) && <span className="ul-account-plan truncate">{plan}</span>}
           <span className="ul-account-asof">
             <AsOf report={report} now={now} pending={pending} />
@@ -333,7 +333,7 @@ export function CreditsSetting({ provider, accountId, name, className }: { provi
         <Switch checked={on} onChange={(v) => void setSettings({ creditsAtLimit: { ...useStore.getState().settings.creditsAtLimit, [key]: v } })} label={label} />
       </label>
       <p className="ul-credits-note">
-        Whether credits are spent is set on your {PROVIDER_NAME[provider]} account.
+        Whether credits are spent is set on your <ProviderName provider={provider} /> account.
         {url && (
           <>
             {' '}
@@ -371,7 +371,7 @@ function CreditsList({ refs }: { refs: AccountRef[] }) {
             <label key={key} className="ul-credit-row">
               <ProviderMark provider={r.provider} size={14} className="ulo-mark" />
               <span className="ulo-who">
-                <span className="ulo-name truncate">{name}</span>
+                <span className="ulo-name truncate">{multi ? name : <ProviderName provider={r.provider} />}</span>
                 {planBeside(name, plan) && <span className="ulo-plan truncate">{plan}</span>}
               </span>
               <Switch checked={!!chosen?.[key]} onChange={(v) => void setSettings({ creditsAtLimit: { ...useStore.getState().settings.creditsAtLimit, [key]: v } })} label={`Use credits at a limit: ${PROVIDER_NAME[r.provider]}, ${name}`} />
@@ -385,7 +385,7 @@ function CreditsList({ refs }: { refs: AccountRef[] }) {
           <Fragment key={p}>
             {' '}
             <a href={BILLING[p]} target="_blank" rel="noreferrer">
-              {links.length > 1 || agents.length > 1 ? `${PROVIDER_NAME[p]} billing` : 'Billing'}
+              {links.length > 1 || agents.length > 1 ? <><ProviderName provider={p} /> billing</> : 'Billing'}
             </a>
           </Fragment>
         ))}

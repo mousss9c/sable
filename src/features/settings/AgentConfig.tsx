@@ -6,6 +6,7 @@ import { bridge } from '@/lib/bridge';
 import { relPath } from '@/lib/format';
 import { useStore } from '@/state/store';
 import { oneOfEach } from './files';
+import { ProviderName } from '@/art/Logo';
 import { CodeChip } from './parts';
 
 /**
@@ -141,18 +142,25 @@ export function RuleFile({ file, cwd }: { file: AgentConfigFile; cwd: string | n
 export function TomlFile({ file }: { file: AgentConfigFile }) {
   const home = useStore((s) => s.home);
   const jsonc = file.format === 'jsonc';
-  const agent = jsonc ? 'OpenCode' : 'Codex';
   return (
     <div className="cfg-file">
       <div className="cfg-head">
         <div className="cfg-head-text">
           <span className="cfg-scope">{jsonc ? (file.scope === 'project' ? 'Project config' : 'User config') : 'Config file'}</span>
-          <span className="cfg-scope-help">{jsonc ? 'Permissions, MCP servers, models and everything else OpenCode reads' : 'Approval policy, sandbox and everything else Codex reads'}</span>
+          <span className="cfg-scope-help">
+            {jsonc ? (
+              <>
+                Permissions, MCP servers, models and everything else <ProviderName provider="opencode" /> reads
+              </>
+            ) : (
+              'Approval policy, sandbox and everything else Codex reads'
+            )}
+          </span>
         </div>
         <CodeChip text={relPath(file.path, null, home)} label="Copy path" />
       </div>
       {!file.exists ? (
-        <p className="cfg-empty">No config file yet. {agent} runs with its defaults.</p>
+        <p className="cfg-empty">No config file yet. <ProviderName provider={jsonc ? 'opencode' : 'codex'} /> runs with its defaults.</p>
       ) : file.error ? (
         <p className="cfg-empty" data-tone="error">
           <Icon name="warning" size={14} />

@@ -1,7 +1,7 @@
 import { isCliAgent } from '@shared/acp-agents';
 import { useState } from 'react';
 import type { ProviderId } from '@shared/protocol';
-import { PROVIDER_NAME } from '@/art/Logo';
+import { PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { setSettings } from '@/state/actions';
 import { useStore } from '@/state/store';
 import { Kbd } from '@/ui';
@@ -38,7 +38,7 @@ export function Permissions() {
             label={`Default permission mode for ${PROVIDER_NAME[provider]}`}
           />
         ) : (
-          <Empty>{PROVIDER_NAME[provider]} has no permission modes.</Empty>
+          <Empty><ProviderName provider={provider} /> has no permission modes.</Empty>
         )}
       </Card>
       {isCliAgent(provider) ? (
@@ -79,7 +79,7 @@ function Rules({ provider, cwd }: { provider: ProviderId; cwd: string | null }) 
           </>
         ) : provider === 'opencode' ? (
           <>
-            Read-only. Set <CodeChip text="permission" copy={false} /> in <CodeChip text="opencode.json" copy={false} /> to allow, ask or deny what OpenCode may do. Allow all answers every prompt with yes while a chat uses it.
+            Read-only. Set <CodeChip text="permission" copy={false} /> in <CodeChip text="opencode.json" copy={false} /> to allow, ask or deny what <ProviderName provider="opencode" /> may do. Allow all answers every prompt with yes while a chat uses it.
           </>
         ) : (
           'An example of what rules look like. The demo agent does not read any files.'

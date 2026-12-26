@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_ACCOUNT, type AccountInfo, type ProviderId } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { Icon } from '@/icons';
 import { useNow } from '@/lib/useNow';
 import { openUsage, refreshLimits } from '@/state/actions';
@@ -58,7 +58,7 @@ export function LimitsGlance({ provider, accountId = DEFAULT_ACCOUNT, read = tru
     <div className="ul-glance" data-foot={onOpenUsage ? '' : undefined}>
       <div className="ul-glance-head">
         <ProviderMark provider={provider} size={14} className="ul-glance-mark" />
-        <span className="ul-glance-name truncate">{name}</span>
+        <span className="ul-glance-name truncate">{account && several ? name : <ProviderName provider={provider} />}</span>
         {planBeside(name, plan) && <span className="ul-glance-plan">{plan}</span>}
         {shows && <span className="ul-glance-col">Resets in</span>}
       </div>

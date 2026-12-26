@@ -10,6 +10,7 @@ import { Switch } from '@/ui';
 import { CreditsSetting } from '@/features/usage/Limits';
 import { accountName } from '@/state/hooks';
 import { AccountCaps } from '@/features/accounts/Caps';
+import { ProviderName } from '@/art/Logo';
 import '@/features/accounts/accounts.css';
 
 export function Accounts() {
@@ -45,7 +46,7 @@ export function Accounts() {
       {!!optional.length && (
         <details className="card set-card">
           <summary>Install another CLI or connect OpenRouter</summary>
-          <p className="set-foot-note">Use OpenCode for OpenRouter. Install only the agents you want, then restart Sable if your PATH changed.</p>
+          <p className="set-foot-note">Use <ProviderName provider="opencode" /> for OpenRouter. Install only the agents you want, then restart Sable if your PATH changed.</p>
           <div className="acct-list">{optional.map(id => <ConnectCard key={id} provider={id} />)}</div>
         </details>
       )}

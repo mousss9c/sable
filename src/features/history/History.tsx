@@ -2,7 +2,7 @@ import { providerOrder } from '@shared/acp-agents';
 import { pathKey } from '@/lib/path-key';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { DEFAULT_ACCOUNT, type HistoryEntry, type ProviderId } from '@shared/protocol';
-import { ProviderMark, PROVIDER_NAME } from '@/art/Logo';
+import { ProviderMark, PROVIDER_NAME, ProviderName } from '@/art/Logo';
 import { Highlight } from '@/features/palette/Highlight';
 import { Icon } from '@/icons';
 import { bridge } from '@/lib/bridge';
@@ -256,19 +256,21 @@ function HistoryBody({ onClose }: { onClose: () => void }) {
         {error ? (
           <div className="history-note is-error">
             <Icon name="error" size={15} />
-            <span>Could not read {PROVIDER_NAME[provider]} history: {error}</span>
+            <span>Could not read <ProviderName provider={provider} /> history: {error}</span>
           </div>
         ) : entries === null ? (
           <Skeleton slow={slow} provider={provider} />
         ) : rows.length === 0 ? (
           <div className="history-note">
-            {query.trim()
-              ? `No conversation matches “${query.trim()}”.`
-              : onlyNew && entries.length
-                ? `Every ${PROVIDER_NAME[provider]} conversation here is already in Sable.`
-                : cwd
-                  ? `No ${PROVIDER_NAME[provider]} conversations in ${projectName} yet.`
-                  : `No ${PROVIDER_NAME[provider]} conversations yet.`}
+            {query.trim() ? (
+              `No conversation matches “${query.trim()}”.`
+            ) : onlyNew && entries.length ? (
+              <>Every <ProviderName provider={provider} /> conversation here is already in Sable.</>
+            ) : cwd ? (
+              <>No <ProviderName provider={provider} /> conversations in {projectName} yet.</>
+            ) : (
+              <>No <ProviderName provider={provider} /> conversations yet.</>
+            )}
           </div>
         ) : (
           rows.map((r, i) => {
@@ -309,7 +311,7 @@ function ProviderLabel({ id }: { id: ProviderId }) {
   return (
     <span className="history-prov">
       <ProviderMark provider={id} size={13} />
-      {PROVIDER_NAME[id]}
+      <ProviderName provider={id} />
     </span>
   );
 }
@@ -405,7 +407,7 @@ function Skeleton({ slow, provider }: { slow: boolean; provider: ProviderId }) {
 
         </div>
       ))}
-      {slow && <div className="history-slow shimmer">Reading {PROVIDER_NAME[provider]} history. Large histories take a moment.<Sweep text={`Reading ${PROVIDER_NAME[provider]} history. Large histories take a moment.`} /></div>}
+      {slow && <div className="history-slow shimmer">Reading <ProviderName provider={provider} /> history. Large histories take a moment.<Sweep text={`Reading ${PROVIDER_NAME[provider]} history. Large histories take a moment.`} /></div>}
     </div>
   );
 }
