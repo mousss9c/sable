@@ -29,14 +29,17 @@ describe('provider field colours', () => {
     expect(fieldPalette('agent', 'codex', 'ground', false)).toBe('iris');
   });
 
-  it('selects OpenRouter in the field when an OpenRouter model is chosen in a chat or on home', () => {
+  it('keeps OpenCode sand even with an OpenRouter model, while direct OpenRouter stays lime', () => {
     const session = read('src/features/session/SessionView.tsx');
-    expect(session).toContain('markProviderFor(provider, { id: model })');
+    expect(session).not.toContain('markProviderFor');
+    expect(session).toContain('const fieldProvider = provider;');
     const backdrop = read('src/art/Backdrop.tsx');
-    expect(backdrop).toContain('isOpenRouterModel');
-    expect(backdrop).toContain("homeOpenRouter ? 'openrouter' : homeProvider");
+    expect(backdrop).not.toContain('isOpenRouterModel');
+    expect(backdrop).not.toContain('homeOpenRouter');
+    expect(backdrop).toContain('provider ?? homeProvider');
     const mobile = read('mobile/src/ui/Field.tsx');
-    expect(mobile).toContain("isOpenRouterModel('opencode', { id: model }) ? 'lime' : 'sand'");
+    expect(mobile).toContain("if (p === 'opencode') return 'sand'");
+    expect(mobile).toContain("if (p === 'openrouter') return 'lime'");
     expect(read('mobile/src/screens/Chat.tsx')).toContain('paletteFor(s.provider, s.model)');
   });
 });

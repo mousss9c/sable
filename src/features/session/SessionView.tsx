@@ -5,7 +5,6 @@ import { Composer } from '@/features/composer/Composer';
 import { PromptDock } from '@/features/prompts/PromptDock';
 import { Timeline } from '@/features/timeline/Timeline';
 import { afterSend } from '@/features/composer/settle';
-import { markProviderFor } from '@shared/provider-marks';
 import { useStore } from '@/state/store';
 import { ConversationFind } from './FindBar';
 import { useStaged } from './staged';
@@ -42,7 +41,6 @@ export function SessionView({ sessionId }: { sessionId: string }) {
  */
 export function SessionLight({ sessionId }: { sessionId: string }) {
   const provider = useStore((s) => s.sessions[sessionId]?.provider);
-  const model = useStore((s) => s.sessions[sessionId]?.model);
   const status = useStore((s) => s.sessions[sessionId]?.status);
 
   // The band is not needed for the first paint: it starts in idle time and fades in, and after a
@@ -104,7 +102,7 @@ export function SessionLight({ sessionId }: { sessionId: string }) {
   const bloom = status === 'awaiting' ? seatBloom(seat, reading) : bloomOf(empty, status === 'running' || status === 'starting', reading);
 
   if (!provider || !status) return null;
-  const fieldProvider = markProviderFor(provider, { id: model });
+  const fieldProvider = provider;
   return (
     <>
       <div className="session-light" data-status={status}>{light && <Backdrop surface="session" provider={fieldProvider} status={status} />}</div>

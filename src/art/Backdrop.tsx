@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { BackdropConfig, SessionStatus } from '@shared/protocol';
-import { isOpenRouterModel, type MarkProviderId } from '@shared/provider-marks';
+import type { MarkProviderId } from '@shared/provider-marks';
 import { backdropCell, DIRECTIONAL } from '@shared/backdrop';
 import { backdropImageBlob, selectBackdrop } from '@/state/actions';
 import { useStore } from '@/state/store';
@@ -123,18 +123,6 @@ interface Props {
 export function Backdrop({ surface, view = 'home', config, provider, status = 'idle', column, narrow = false, bloom = null, reading = READING_COLUMN }: Props) {
   const stored = useStore(selectBackdrop);
   const homeProvider = useStore((s) => s.ui.homeProvider);
-  // OpenCode's OpenRouter routes carry OpenRouter's own lime field on home as in a chat.
-  const homeOpenRouter = useStore((s) => {
-    if (s.ui.homeProvider !== 'opencode') return false;
-    const chosen = s.ui.homeModel.opencode ?? s.settings.defaultModels?.opencode;
-    if (chosen) return isOpenRouterModel('opencode', { id: chosen });
-    for (const [key, caps] of Object.entries(s.providerCaps)) {
-      if (!key.startsWith('opencode:') || !caps?.models?.length) continue;
-      const model = caps.models.find((m) => m.isDefault) ?? caps.models[0];
-      if (model) return isOpenRouterModel('opencode', model);
-    }
-    return false;
-  });
   // Any turn running anywhere: the home field drifts a little quicker and does not rest meanwhile.
   const anyWorking = useStore((s) => {
     for (const id in s.sessions) {
@@ -157,7 +145,7 @@ export function Backdrop({ surface, view = 'home', config, provider, status = 'i
   // An image source draws nothing until its picture is decoded (a session's band stays a pattern).
   if (wantsImage && !bitmap) return null;
 
-  const agent: MarkProviderId = provider ?? (homeProvider === 'opencode' && homeOpenRouter ? 'openrouter' : homeProvider);
+  const agent: MarkProviderId = provider ?? homeProvider;
   const custom = cfg.colour === 'custom';
   const swatch = surface === 'swatch';
   // The swatch is a miniature: cells shrink with it so it reads as the whole stage.

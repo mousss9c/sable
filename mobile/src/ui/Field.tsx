@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 import type { ProviderId } from '@shared/protocol';
-import { isOpenRouterModel } from '@shared/provider-marks';
 import { onScreen, onScreenChange } from '@m/lib/screen';
 import { onSaver, saver } from '@m/lib/saver';
 import { across, acrossTint, BEAT_OVER_WORDS, hazeAt, hazeRise, hazeRiseUp, reach, SHEET_CELLS_UP, SHEET_LIGHT_UP, sheetCells, sheetTint, side } from '@m/lib/haze';
@@ -45,11 +44,11 @@ const PALETTES: Record<Palette, [RGB, RGB, RGB]> = {
   amber: [hex('#5c3c06'), hex('#e0a838'), hex('#fff0c8')],
 };
 
-export const paletteFor = (p: ProviderId | undefined, model?: string): Palette => {
+export const paletteFor = (p: ProviderId | undefined, _model?: string): Palette => {
   if (p === 'codex') return 'iris';
   if (p === 'openrouter') return 'lime';
   if (p === 'demo') return 'mint';
-  if (p === 'opencode') return isOpenRouterModel('opencode', { id: model }) ? 'lime' : 'sand';
+  if (p === 'opencode') return 'sand';
   if (p === 'antigravity') return 'mauve';
   if (p === 'grok') return 'stone';
   if (p === 'mistral') return 'orange';
